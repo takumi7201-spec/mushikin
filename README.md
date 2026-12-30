@@ -15,30 +15,29 @@
 
 テスト: `npm install && npm test`
 
-## 3Dモデル: カブトムシ
+## 3Dモデル
 
-`kabuto.html` で観察できます(three.js をCDNから読むため、通信が必要)。形はすべて `models/kabuto3d.js` のコードで生成しています。
+`hyohon.html` で観察できます(three.js をCDNから読むため、通信が必要)。`#noko-ps1` のように、虫とモデルを指定して開けます。
 
-| ファイル | 内容 |
-|---|---|
-| `models/kabuto.glb` | 高精細版(約18万三角形) |
-| `models/kabuto-low.glb` | ゲーム用(約6万三角形) |
-| `models/kabuto-ps1.glb` | ローポリ版(605三角形、128×128・16色のテクスチャ1枚) |
-| `models/kabuto-ps1.js` | ローポリ版の生成コードと、PS1風の描画(頂点の丸め、遠近補正なしのテクスチャ、15bit色+ディザ) |
-| `models/kabuto3d.js` | 生成コード。`npm run export` でGLBを作り直す |
+| 虫 | 精細版 | 軽量版 | PS1風ローポリ版 |
+|---|---|---|---|
+| カブトムシ | `kabuto.glb` 約18万三角形 | `kabuto-low.glb` 約6万 | `kabuto-ps1.glb` 605 |
+| ノコギリクワガタ | `nokogiri.glb` 約16万三角形 | `nokogiri-low.glb` 約6万 | `nokogiri-ps1.glb` 631 |
 
-- 単位は 1 = 1cm、+Y が上、+Z が前。精細版の色は頂点カラーで、UVとテクスチャはありません。
-- 頭、触角、6本の脚(腿節・脛節・符節)、左右の上翅が別ノードで、関節として動きます。
-- PS1風の描画のくせは `kabuto.html#ps1` 側で付けているため、GLBを他のソフトで開くと普通のローポリに見えます。
-- アニメーション(全モデル共通): `idle`、`walk`、`lift`(角のはね上げ)
+- 形はすべてコードで生成します。`npm run export` でGLBを作り直せます(`npm run export nokogiri` で1匹だけ)。
+- 単位は 1 = 1cm、+Y が上、+Z が前。精細版の色は頂点カラー、ローポリ版は128×128・16色のテクスチャ1枚です。
+- 頭、触角、6本の脚(腿節・脛節・符節)、左右の上翅、クワガタの大アゴが別ノードで、関節として動きます。
+- アニメーション: `idle`、`walk`、`lift`(カブトムシは角のはね上げ、クワガタははさんで持ち上げる)
+- PS1風の描画のくせ(頂点の丸め、テクスチャの歪み、ディザ)は観察ページ側で付けるため、GLBを他のソフトで開くと普通のローポリに見えます。
+
+虫を増やすときは、`models/kit.js`(精細版の道具)と `models/kit-ps1.js`(ローポリ版の道具)を使い、寸法と色を `spec` に、虫ごとの形を `build()` に書きます。
 
 ### 形の根拠
 
 文献の検索結果で確認した点:
 
-- 頭角は先が二度、胸角は一度分かれる([Scientific Reports のゲノム論文](https://pmc.ncbi.nlm.nih.gov/articles/PMC10229555)ほか)
-- 頭角の断面は三角形に近い([Science News](https://www.sciencenews.org/blog/wild-things/rhinoceros-beetles-horn-shape-reflects-fighting-style))
-- 体長は角を除き30〜54mm([Honda 生きもの図鑑](https://www.honda.co.jp/outdoor/knowledge/adventure/picture-book/kabutomushi/))。頭角は体長の1/3〜2/3
-- カブトムシ亜科の触角は先端3節が片状([ネブラスカ大学 検索表](https://unsm-ento.unl.edu/Guide/Scarabaeoidea/Scarabaeidae/Dynastinae/Dynastinae-Key/Dynastinae-key.pdf))
+- カブトムシ: 頭角は先が二度、胸角は一度分かれ([Scientific Reports](https://pmc.ncbi.nlm.nih.gov/articles/PMC10229555))、頭角の断面は三角形に近い([Science News](https://www.sciencenews.org/blog/wild-things/rhinoceros-beetles-horn-shape-reflects-fighting-style))。体長は角を除き30〜54mm([Honda 生きもの図鑑](https://www.honda.co.jp/outdoor/knowledge/adventure/picture-book/kabutomushi/))、頭角は体長の1/3〜2/3。触角は先端3節が片状([ネブラスカ大学](https://unsm-ento.unl.edu/Guide/Scarabaeoidea/Scarabaeidae/Dynastinae/Dynastinae-Key/Dynastinae-key.pdf))
+- ノコギリクワガタ: 大型オスは長く大きく湾曲した大アゴを持ち、体は赤褐色から黒褐色([Honda 生きもの図鑑](https://www.honda.co.jp/outdoor/knowledge/adventure/picture-book/nokogirikuwagata/))。オスの体長は約25.8〜74.7mm。鞘翅長19.7mmより大きい個体が大型([北海道大学](https://www.agr.hokudai.ac.jp/gs/master/2019/19033203.pdf))
+- クワガタムシ科: 触角は10節で「く」の字に折れ、符節は5節、前脚の脛節は外側に歯を持つ([ネブラスカ大学](https://unsm-ento.unl.edu/Guide/Scarabaeoidea/Lucanidae/Lucanidae-Overview/Lucanidaeinfo.html))
 
-一般的な知識と見た目で決めた点(実測値ではない): 各部の幅と厚み、脚の長さと角度、前脚の歯3本、符節5節、上翅の条溝、毛、色。
+一般的な知識と見た目で決めた点(実測値ではない): 各部の幅と厚み、脚の長さと角度、歯や棘の数と位置、上翅の条溝、毛、色の細部。

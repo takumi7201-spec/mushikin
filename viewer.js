@@ -1,12 +1,13 @@
 {
   const $ = id => document.getElementById(id), stage = $('stage'), cv = $('cv'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fail = () => { $('wait').textContent = '3D表示を開始できませんでした。通信環境か、ブラウザのWebGL設定を確認してください。'; };
+  const BUGS = { kabuto: { hi: Kabuto3D, ps1: KabutoPS1 }, noko: { hi: Nokogiri3D, ps1: NokogiriPS1 } };
   const start = () => {
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const camera = new THREE.PerspectiveCamera(30, 1, .1, 80);
-    const hiScene = () => {
-      const scene = new THREE.Scene(), model = Kabuto3D.build(THREE, { detail: .75 }); scene.add(model.root);
+    const hiScene = bug => {
+      const scene = new THREE.Scene(), model = bug.hi.build(THREE, { detail: .75 }); scene.add(model.root);
 
       // 映り込み用の環境: 上の大きな面光源と、周囲の黄色い反射
       const env = new THREE.Scene(); env.background = new THREE.Color(.42, .34, .2);
@@ -21,8 +22,8 @@
     };
 
     // PS1風: 240本相当の小さな画面に描き、最近傍で引き伸ばす
-    const loScene = () => {
-      const scene = new THREE.Scene(), model = KabutoPS1.build(THREE), skin = KabutoPS1.material(THREE, model.map), base = KabutoPS1.ground(THREE);
+    const loScene = bug => {
+      const scene = new THREE.Scene(), model = bug.ps1.build(THREE), skin = PS1Kit.material(THREE, model.map), base = PS1Kit.ground(THREE, model.spec.shadow);
       model.root.traverse(o => { if (o.isMesh) o.material = skin; }); scene.add(model.root, base.group);
       return { ...model, scene, floor: base.group, skins: [skin, base.mat] };
     };
@@ -30,24 +31,27 @@
     blit.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: small.texture } }, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 v; void main() { gl_FragColor = texture2D(t, v); }', depthTest: false })));
 
     // 選ばれた方だけを組み立て、二度目からは使い回す
-    const made = {}; let cur = null, kind = '', motion = 'idle', wire = false, rough = true, wait = 0;
-    const pick = name => {
-      if (name === kind) return; kind = name;
-      if (!made[name]) {
-        const m = made[name] = name === 'ps1' ? loScene() : hiScene();
+    const made = {}; let cur = null, bug = '', kind = '', motion = 'idle', wire = false, rough = true, wait = 0;
+    const press = (id, key, value) => $(id).querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o.dataset[key] === value));
+    const pick = (b, name) => {
+      if (b === bug && name === kind) return; bug = b; kind = name; const id = b + name;
+      if (!made[id]) {
+        const m = made[id] = name === 'ps1' ? loScene(BUGS[b]) : hiScene(BUGS[b]);
         m.mixer = new THREE.AnimationMixer(m.root); m.acts = Object.fromEntries(m.animations.map(a => [a.name, m.mixer.clipAction(a)]));
         m.tri = 0; m.root.traverse(o => { if (o.isMesh) m.tri += (o.geometry.index || o.geometry.attributes.position).count / 3; });
       }
-      cur = made[name]; cur.mixer.stopAllAction(); cur.now = cur.acts[motion]; cur.now.reset().play(); cur.mixer.update(0);
+      if (cur) cur.tags.forEach(t => { t.style.visibility = 'hidden'; });
+      cur = made[id]; cur.tags ??= tagsFor(cur.parts); cur.mixer.stopAllAction(); cur.now = cur.acts[motion]; cur.now.reset().play(); cur.mixer.update(0);
       cur.root.traverse(o => { if (o.isMesh) o.material.wireframe = wire; });
       $('rough').hidden = name !== 'ps1'; $('count').textContent = ` ${cur.tri.toLocaleString('ja-JP')}三角形。`;
-      $('models').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o.dataset.k === name));
+      const s = cur.spec; $('title').textContent = s.name; $('size').textContent = s.size; $('lift').textContent = s.liftName; target.set(...s.view.target); reach = s.view.dist;
+      press('models', 'k', name); press('bugs', 'b', b);
     };
 
     const move = name => { const n = cur.acts[motion = name]; if (n === cur.now) return; n.reset().play(); cur.now.crossFadeTo(n, .25); cur.now = n; };
 
     // 回転と拡大
-    const view = { a: .75, b: 1.2, z: 1 }, goal = { ...view }, target = new THREE.Vector3(0, 1.25, .75), pts = new Map(); let gap = 0;
+    const view = { a: .75, b: 1.2, z: 1 }, goal = { ...view }, target = new THREE.Vector3(), pts = new Map(); let gap = 0, reach = 13;
     const zoom = k => goal.z = Math.max(.35, Math.min(1.8, goal.z * k));
     const turn = (x, y) => { goal.a -= x; goal.b = Math.max(.05, Math.min(3.09, goal.b - y)); mark(null); };
     const mark = b => $('views').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b));
@@ -70,14 +74,16 @@
     const toggle = b => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); return on; };
     $('wire').onclick = () => { wire = toggle($('wire')); cur.root.traverse(o => { if (o.isMesh) o.material.wireframe = wire; }); };
     $('rough').onclick = () => { rough = toggle($('rough')); };
-    // 住所の #ps1 でローポリ版を直接開ける
-    const route = () => pick(location.hash === '#ps1' ? 'ps1' : 'hi');
-    $('models').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.k === kind) return; history.replaceState(null, '', b.dataset.k === 'ps1' ? '#ps1' : '#hi'); route(); };
+    // 住所の # で虫とモデルを直接開ける: #kabuto #kabuto-ps1 #noko #noko-ps1 (#ps1 は以前の形)
+    const route = () => { const [b, k] = location.hash.slice(1).split('-'); pick(b in BUGS ? b : 'kabuto', k === 'ps1' || b === 'ps1' ? 'ps1' : 'hi'); };
+    const visit = (b, k) => { history.replaceState(null, '', '#' + b + (k === 'ps1' ? '-ps1' : '')); route(); };
+    $('models').onclick = e => { const b = e.target.closest('button'); if (b) visit(bug, b.dataset.k); };
+    $('bugs').onclick = e => { const b = e.target.closest('button'); if (b) visit(b.dataset.b, kind); };
     addEventListener('hashchange', route);
     let names = true; $('names').onclick = () => { names = toggle($('names')); };
 
     // 部位名: 左右の余白に並べ、引き出し線でつなぐ
-    const tags = Kabuto3D.skeleton(THREE).parts.map(p => { const s = document.createElement('span'), b = document.createElement('b'), i = document.createElement('i'); b.textContent = p.name; i.textContent = p.note; s.append(b, i); $('tags').append(s); return s; });
+    const tagsFor = parts => parts.map(p => { const s = document.createElement('span'), b = document.createElement('b'), i = document.createElement('i'); b.textContent = p.name; i.textContent = p.note; s.append(b, i); $('tags').append(s); return s; });
     const P = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Quaternion();
     function label(w, h) {
       const small = w < 560, side = { l: [], r: [] }; let svg = '';
@@ -85,7 +91,7 @@
         P.copy(p.pos); p.node.localToWorld(P); D.copy(p.dir).applyQuaternion(p.node.getWorldQuaternion(Q));
         const facing = D.lengthSq() === 0 || D.dot(camera.position.clone().sub(P)) > 0; P.project(camera);
         const x = (P.x + 1) / 2 * w, y = (1 - P.y) / 2 * h, on = names && facing && x > 0 && x < w && y > 0 && y < h;
-        tags[i].style.visibility = on ? 'visible' : 'hidden'; if (on) side[x < w / 2 ? 'l' : 'r'].push({ i, x, y });
+        cur.tags[i].style.visibility = on ? 'visible' : 'hidden'; if (on) side[x < w / 2 ? 'l' : 'r'].push({ i, x, y });
       });
       while (Math.abs(side.l.length - side.r.length) > 1) { const [a, b] = side.l.length > side.r.length ? [side.l, side.r] : [side.r, side.l]; a.sort((p, q) => Math.abs(q.x - w / 2) - Math.abs(p.x - w / 2)); b.push(a.pop()); }
       const tall = small ? 26 : 46;
@@ -93,7 +99,7 @@
         const list = side[k].sort((a, b) => a.y - b.y); let y = 10;
         list.forEach((t, n) => { t.ty = Math.max(y, Math.min(t.y - 18, h - tall * (list.length - n) - 6)); y = t.ty + tall; });
         for (const t of list) {
-          const el = tags[t.i], pad = small ? 10 : 20, lw = el.offsetWidth, tx = k === 'l' ? pad : w - pad - lw, ex = k === 'l' ? tx + el.firstChild.textContent.length * (small ? 13 : 15) + 6 : tx - 6, ey = t.ty + 9;
+          const el = cur.tags[t.i], pad = small ? 10 : 20, lw = el.offsetWidth, tx = k === 'l' ? pad : w - pad - lw, ex = k === 'l' ? tx + el.firstChild.textContent.length * (small ? 13 : 15) + 6 : tx - 6, ey = t.ty + 9;
           el.style.transform = `translate(${tx}px,${t.ty}px)`; el.style.left = el.style.top = 0;
           svg += `<path d="M${ex.toFixed(1)} ${ey.toFixed(1)}L${t.x.toFixed(1)} ${t.y.toFixed(1)}"/><circle cx="${t.x.toFixed(1)}" cy="${t.y.toFixed(1)}" r="4"/>`;
         }
@@ -107,7 +113,7 @@
       const pr = Math.min(devicePixelRatio || 1, 2), size = renderer.getSize(new THREE.Vector2());
       if (size.x !== w || size.y !== h || renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
       const k = calm ? 1 : 1 - Math.exp(-dt * 9); for (const n of ['a', 'b', 'z']) view[n] += (goal[n] - view[n]) * k;
-      const dist = 13.5 * view.z * Math.max(1, (w < 560 ? 1.5 : 1.7) / camera.aspect);
+      const dist = reach * view.z * Math.max(1, (w < 560 ? 1.5 : 1.7) / camera.aspect);
       camera.position.setFromSphericalCoords(dist, view.b, view.a).add(target); camera.lookAt(target);
       cur.floor.visible = camera.position.y > .1;
       const lo = kind === 'ps1' && rough, go = calm && motion === 'idle' ? 0 : dt;

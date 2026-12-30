@@ -1,0 +1,247 @@
+// 甲虫の3Dモデルに共通する道具: 形づくり、骨格、動き、脚と上翅の組み立て。
+// 単位 1 = 1cm、+Y が上、+Z が前。虫ごとの寸法は spec として渡す。
+const BeetleKit = (() => {
+  // ---- 距離関数 ----
+  const clamp = t => Math.max(0, Math.min(1, t)), step = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+  const len3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
+  const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
+  const ell = (c, r) => (x, y, z) => {
+    x -= c[0]; y -= c[1]; z -= c[2];
+    const a = len3(x / r[0], y / r[1], z / r[2]), b = len3(x / (r[0] * r[0]), y / (r[1] * r[1]), z / (r[2] * r[2]));
+    return b < 1e-9 ? -Math.min(...r) : a * (a - 1) / b;
+  };
+  const cone = (a, b, ra, rb) => {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;
+    return (x, y, z) => {
+      x -= a[0]; y -= a[1]; z -= a[2];
+      const t = Math.max(0, Math.min(1, (x * d[0] + y * d[1] + z * d[2]) / l));
+      return len3(x - d[0] * t, y - d[1] * t, z - d[2] * t) - ra - (rb - ra) * t;
+    };
+  };
+  const chain = (pts, k = .03) => blend(k, ...pts.slice(1).map((p, i) => cone(pts[i], p, pts[i][3], p[3])));
+  const blend = (k, ...f) => (x, y, z) => { let d = f[0](x, y, z); for (let i = 1; i < f.length; i++) d = smin(d, f[i](x, y, z), k); return d; };
+  const flip = p => [-p[0], ...p.slice(1)];
+  const both = make => blend(.02, make(p => p), make(flip));
+  // YZ面内の曲線に沿う角。断面は三角形に寄せる
+  const hornShaft = (pts, tri) => (x, y, z) => {
+    let best = 1e9, out = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], dy = b[0] - a[0], dz = b[1] - a[1], l = len3(dy, dz, 0);
+      const t = Math.max(0, Math.min(1, ((y - a[0]) * dy + (z - a[1]) * dz) / l / l));
+      const ny = y - a[0] - dy * t, nz = z - a[1] - dz * t, q = len3(x, ny, nz);
+      if (q < best) {
+        best = q;
+        const side = (ny * dz - nz * dy) / l, r = a[2] + (b[2] - a[2]) * t;
+        out = q - r * (1 + tri * Math.sin(3 * Math.atan2(side, x)));
+      }
+    }
+    return out;
+  };
+  // 曲線を滑らかに細分する
+  const smooth = (p, n = 6) => {
+    const o = [];
+    for (let i = 0; i < p.length - 1; i++) for (let j = 0; j < n; j++) {
+      const t = j / n, a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)];
+      o.push(b.map((_, k) => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3)));
+    }
+    return [...o, p[p.length - 1]];
+  };
+
+  // ---- 距離関数からメッシュへ (surface nets) ----
+  function mesh(f, lo, hi, h) {
+    const n = lo.map((v, i) => Math.ceil((hi[i] - v) / h) + 1), [nx, ny, nz] = n, v = new Float32Array(nx * ny * nz).fill(9);
+    const id = (i, j, k) => i + nx * (j + ny * k), B = 5, reach = h * B * 1.6;
+    for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) {
+      const c = f(lo[0] + (i + B / 2) * h, lo[1] + (j + B / 2) * h, lo[2] + (k + B / 2) * h), far = Math.abs(c) > reach;
+      for (let c2 = k; c2 < Math.min(nz, k + B); c2++) for (let b = j; b < Math.min(ny, j + B); b++) for (let a = i; a < Math.min(nx, i + B); a++)
+        v[id(a, b, c2)] = far ? c : f(lo[0] + a * h, lo[1] + b * h, lo[2] + c2 * h);
+    }
+    const pos = [], nor = [], idx = [], cell = new Int32Array(v.length).fill(-1), e = h * .15;
+    const grad = (x, y, z) => { const g = [f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), f(x, y, z + e) - f(x, y, z - e)], l = len3(g[0], g[1], g[2]) || 1; return [g[0] / l, g[1] / l, g[2] / l, l / 2 / e]; };
+    for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      let c = 0, s = [0, 0, 0];
+      const q = m => v[id(i + (m & 1), j + (m >> 1 & 1), k + (m >> 2))];
+      for (let m = 0; m < 8; m++) for (const bit of [1, 2, 4]) if (!(m & bit)) {
+        const a = q(m), b = q(m | bit);
+        if (a < 0 !== b < 0) { const t = a / (a - b); c++; s[0] += (m & 1) + (bit === 1 ? t : 0); s[1] += (m >> 1 & 1) + (bit === 2 ? t : 0); s[2] += (m >> 2) + (bit === 4 ? t : 0); }
+      }
+      if (!c) continue;
+      let p = [lo[0] + (i + s[0] / c) * h, lo[1] + (j + s[1] / c) * h, lo[2] + (k + s[2] / c) * h], g;
+      for (let r = 0; r < 2; r++) { g = grad(...p); const d = Math.max(-h * .4, Math.min(h * .4, f(...p) / Math.max(g[3], .3))); p = p.map((w, m) => w - g[m] * d); }
+      g = grad(...p); cell[id(i, j, k)] = pos.length / 3; pos.push(...p); nor.push(g[0], g[1], g[2]);
+    }
+    const quad = (a, b, c, d, turn) => { if (Math.min(a, b, c, d) >= 0) idx.push(...(turn ? [a, c, b, a, d, c] : [a, b, c, a, c, d])); };
+    for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+      const a = v[id(i, j, k)] < 0, C = (x, y, z) => cell[id(i - x, j - y, k - z)];
+      if (a !== v[id(i + 1, j, k)] < 0) quad(C(0, 1, 1), C(0, 0, 1), C(0, 0, 0), C(0, 1, 0), !a);
+      if (a !== v[id(i, j + 1, k)] < 0) quad(C(1, 0, 1), C(1, 0, 0), C(0, 0, 0), C(0, 0, 1), !a);
+      if (a !== v[id(i, j, k + 1)] < 0) quad(C(1, 1, 0), C(0, 1, 0), C(0, 0, 0), C(1, 0, 0), !a);
+    }
+    return { pos, nor, idx };
+  }
+  // 格子状の面。closeV なら v 方向に閉じる
+  function sheet(nu, nv, f, closeV) {
+    const pos = [], idx = [], w = closeV ? nv : nv + 1;
+    for (let i = 0; i <= nu; i++) for (let j = 0; j < w; j++) pos.push(...f(i / nu, j / nv));
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * w + j, b = i * w + (j + 1) % w; idx.push(a, a + w, b, b, a + w, b + w); }
+    return { pos, idx };
+  }
+
+  // 角の丸い箱
+  const rbox = (c, h, r) => (x, y, z) => {
+    x = Math.abs(x - c[0]) - h[0] + r; y = Math.abs(y - c[1]) - h[1] + r; z = Math.abs(z - c[2]) - h[2] + r;
+    return len3(Math.max(x, 0), Math.max(y, 0), Math.max(z, 0)) + Math.min(Math.max(x, y, z), 0) - r;
+  };
+  const mirror = (p, s) => [p[0] * s, p[1], p[2]], SIDES = [[1, 'L'], [-1, 'R']];
+
+  // 上翅の曲面。u: 付け根→翅端、a: 会合線からの角度。会合線・肩と翅端の隆起・弱い条溝を持つ
+  const wing = ({ w: W, t: H, ye: Y, z0, len, stria = .0075 }) => (u, a) => {
+    const w = W * (u < .45 ? .82 + .18 * Math.sin(u / .45 * Math.PI / 2) : (1 - ((u - .45) / .55) ** 2.7) ** (1 / 2.3));
+    const t = H * (u < .38 ? .9 + .1 * Math.sin(u / .38 * Math.PI / 2) : (1 - ((u - .38) / .62) ** 2.5) ** (1 / 2.1));
+    const ye = Y - .1 * u, lip = 1 - .2 * (1 - clamp(u / .07)) ** 2, bump = (cu, ca, su, sa) => Math.exp(-(((u - cu) / su) ** 2) - ((a - ca) / sa) ** 2);
+    let r = 1 + .045 * bump(.1, .95, .07, .2) + .04 * bump(.83, .8, .06, .22);
+    const fade = step(.04, .16, u) * (1 - step(.78, .92, u));
+    for (const c of [.24, .42, .6, .78]) r -= stria * fade * Math.exp(-(((a - c) / .022) ** 2));
+    const x = w * lip * Math.sin(a), y = (t * lip * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .92) * (a > Math.PI / 2 ? .5 : 1);
+    const seam = .03 * Math.exp(-((x / .025) ** 2)) - .012 * Math.exp(-(((x - .07) / .03) ** 2));
+    return [x * r + .004, ye + y * r - seam, z0 - len * u];
+  };
+
+  // ---- 骨格: 関節ノードと動き。精細版とローポリ版で共用する ----
+  function skeleton(THREE, spec) {
+    const { HEAD, HINGE, FEELER, JAW, LEGS } = spec;
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), sub = (a, b) => a.map((v, i) => v - b[i]), rig = [];
+    const node = (name, parent, p = [0, 0, 0]) => { const g = new THREE.Group(); g.name = name; g.position.set(...p); parent.add(g); return g; };
+    const root = new THREE.Group(); root.name = spec.id;
+    const body = node('body', root), head = node('head', body, HEAD), elytra = {}, antennae = {}, jaws = {};
+    for (const [s, n] of SIDES) {
+      elytra[n] = node('elytron_' + n, body, mirror(HINGE, s));
+      antennae[n] = node('antenna_' + n, head, sub(mirror(FEELER, s), HEAD));
+      if (JAW) jaws[n] = node('mandible_' + n, head, sub(mirror(JAW, s), HEAD));
+      for (const L of LEGS) {
+        const l1 = dist(L.H, L.K), l2 = dist(L.K, L.A), l3 = dist(L.A, L.T), tag = `${L.id}_${n}`, m = p => V(p[0] * s, p[1], p[2]);
+        const f = node('femur_' + tag, body, [L.H[0] * s, L.H[1], L.H[2]]), t = node('tibia_' + tag, f, [0, 0, l1]), r = node('tarsus_' + tag, t, [0, 0, l2]);
+        rig.push({ tag, id: L.id, f, t, r, l1, l2, l3, H: m(L.H), A: m(L.A), T: m(L.T), pole: m(L.K).sub(m(L.H).add(m(L.A)).multiplyScalar(.5)).normalize(), group: (L.id === 'mid') === (s > 0) ? 1 : 0 });
+      }
+    }
+
+    const frame = (dir, up) => { const z = dir.clone().normalize(), x = up.clone().cross(z).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z)); };
+    function plant(leg, offset) { // 足先の位置から腿節・脛節・符節の角度を逆算
+      const inv = body.quaternion.clone().invert(), toBody = p => p.clone().sub(body.position).applyQuaternion(inv);
+      const A = toBody(leg.A.clone().add(offset)), T = toBody(leg.T.clone().add(offset)), H = leg.H, d = A.clone().sub(H), len = Math.min(d.length(), (leg.l1 + leg.l2) * .999), dir = d.normalize();
+      const a = (leg.l1 ** 2 - leg.l2 ** 2 + len ** 2) / 2 / len, up = leg.pole.clone().addScaledVector(dir, -leg.pole.dot(dir)).normalize();
+      const K = H.clone().addScaledVector(dir, a).addScaledVector(up, Math.sqrt(Math.max(0, leg.l1 ** 2 - a * a))), end = H.clone().addScaledVector(dir, len);
+      const qf = frame(K.clone().sub(H), leg.pole), qt = frame(end.clone().sub(K), leg.pole), qr = frame(T.sub(A), V(0, 1, 0).applyQuaternion(inv));
+      leg.f.quaternion.copy(qf); leg.t.quaternion.copy(qf.clone().invert().multiply(qt)); leg.r.quaternion.copy(qt.clone().invert().multiply(qr));
+    }
+    const PI2 = Math.PI * 2, center = V(0, 1, -.6), still = V(0, 0, 0), ease = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+    const feelers = [antennae.L, antennae.R];
+    function pose(name, t) { // t は 0〜1
+      const m = { pitch: 0, y: 0, nod: 0, roll: 0, jaw: 0 }, w = Math.sin(t * PI2); let feet = () => still;
+      if (name === 'idle') { m.y = .025 * w; m.nod = .03 * Math.sin(t * PI2 + 1); m.jaw = .04 * w; }
+      if (name === 'walk') {
+        m.y = .02 * Math.cos(t * PI2 * 2); m.roll = .02 * w; m.nod = .03 * Math.sin(t * PI2 * 2);
+        feet = leg => { const p = (t + leg.group * .5) % 1; return p < .5 ? V(0, 0, .36 - p * 1.44) : V(0, .34 * Math.sin((p - .5) * PI2), -.36 + (p - .5) * 1.44); };
+      }
+      if (name === 'lift') Object.assign(m, spec.lift(t, ease)); // 虫ごとの戦う動き
+      body.quaternion.setFromEuler(new THREE.Euler(m.pitch, 0, m.roll));
+      body.position.copy(center).sub(center.clone().applyQuaternion(body.quaternion)); body.position.y += m.y;
+      head.rotation.set(m.nod, 0, 0);
+      if (JAW) { jaws.L.rotation.set(0, m.jaw, 0); jaws.R.rotation.set(0, -m.jaw, 0); }
+      feelers.forEach((a, i) => a.rotation.set(.12 * Math.sin(t * PI2 + i), .1 * Math.sin(t * PI2 * 2 + i * 2) * (i ? -1 : 1), 0));
+      rig.forEach(leg => plant(leg, feet(leg)));
+    }
+    // 他のツールでも使えるキーフレームに変換する
+    function clip(name, seconds, n) {
+      const moving = [body, head, ...feelers, ...Object.values(jaws), ...rig.flatMap(l => [l.f, l.t, l.r])], times = [], q = moving.map(() => []), p = [];
+      for (let i = 0; i <= n; i++) { pose(name, i / n); times.push(i / n * seconds); moving.forEach((o, j) => { const a = o.quaternion.clone(), b = q[j]; if (b.length && a.x * b.at(-4) + a.y * b.at(-3) + a.z * b.at(-2) + a.w * b.at(-1) < 0) a.set(-a.x, -a.y, -a.z, -a.w); b.push(...a.toArray()); }); p.push(...body.position.toArray()); }
+      return new THREE.AnimationClip(name, seconds, [new THREE.VectorKeyframeTrack('body.position', times, p), ...moving.map((o, j) => new THREE.QuaternionKeyframeTrack(o.name + '.quaternion', times, q[j]))]);
+    }
+    const animations = [clip('idle', 3, 24), clip('walk', 1.1, 32), clip('lift', 1.5, 45)];
+    pose('rest', 0);
+    // 部位名を指す点。胴・頭・アゴは立ち姿での位置、脚は関節の局所位置で書く
+    const spots = { body: [body, [0, 0, 0]], head: [head, HEAD], jaw: [jaws.L, JAW] };
+    const parts = spec.parts.map(({ name, note, on, p, n }) => {
+      if (spots[on]) return { name, note, node: spots[on][0], pos: V(...sub(p, spots[on][1])), dir: V(...n) };
+      const [tag, joint] = on.split('.'); return { name, note, node: rig.find(l => l.tag === tag)[joint], pos: V(...p), dir: V(...n) };
+    });
+    return { spec, root, body, head, elytra, antennae, jaws, rig, animations, parts, pose };
+  }
+
+  // ---- 精細版の組み立て ----
+  function studio(THREE, spec, detail) {
+    const k = skeleton(THREE, spec), h = .042 / detail, rgb = s => new THREE.Color(s), mix = (a, b, t) => a.clone().lerp(b, clamp(t));
+    const COL = Object.fromEntries(Object.entries(spec.colors).map(([n, c]) => [n, rgb(c)]));
+    const shell = new THREE.MeshPhysicalMaterial({ name: 'cuticle', vertexColors: true, roughness: .5, metalness: 0, clearcoat: .4, clearcoatRoughness: .34, ...spec.finish });
+    const eyeMat = new THREE.MeshPhysicalMaterial({ name: 'eye', color: '#0b0706', roughness: .12, clearcoat: 1, clearcoatRoughness: .05 });
+    const hairMat = new THREE.MeshStandardMaterial({ name: 'hair', color: COL.hair, roughness: .8, side: THREE.DoubleSide });
+    function add(name, geo, mat, parent) { const m = new THREE.Mesh(geo, mat); m.name = name; m.castShadow = m.receiveShadow = true; parent.add(m); return m; }
+    function make(name, g, mat, paint, parent, origin = [0, 0, 0]) {
+      const geo = new THREE.BufferGeometry(), p = new Float32Array(g.pos);
+      if (paint) { const c = new Float32Array(p.length); for (let i = 0; i < p.length; i += 3) { const q = paint(p[i], p[i + 1], p[i + 2]); c[i] = q.r; c[i + 1] = q.g; c[i + 2] = q.b; } geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+      for (let i = 0; i < p.length; i++) p[i] -= origin[i % 3];
+      geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setIndex(g.idx);
+      g.nor ? geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(g.nor), 3)) : geo.computeVertexNormals();
+      return add(name, geo, mat, parent);
+    }
+    // 根元から先へ細くなる毛
+    function hairs(name, list, parent, origin = [0, 0, 0]) {
+      const pos = [], idx = [];
+      for (const [p, d, w] of list) {
+        const n = pos.length / 3, s = Math.hypot(d[0], d[2]) || 1, a = [d[2] / s * w, 0, -d[0] / s * w];
+        for (const q of [[0, 1], [0, -1], [.6, .6], [.6, -.6], [1, 0]]) pos.push(...p.map((c, i) => c + d[i] * q[0] + a[i] * q[1] - (i === 1 ? q[0] ** 2 * .05 : 0)));
+        idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2, n + 2, n + 3, n + 4);
+      }
+      return make(name, { pos, idx }, hairMat, null, parent, origin);
+    }
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+
+    function eye(n, c, r) { const s = n === 'L' ? 1 : -1, g = new THREE.SphereGeometry(r, 28, 20); g.scale(.8, 1, 1); g.translate(c[0] * s - spec.HEAD[0], c[1] - spec.HEAD[1], c[2] - spec.HEAD[2]); add('eye_' + n, g, eyeMat, k.head); }
+    // 上翅: 曲面に厚みをつけた左右の殻
+    function elytra(paint) {
+      const surface = wing(spec.wing);
+      for (const [s, n] of SIDES) {
+        const M = Math.round(72 * detail), N = Math.round(100 * detail), aMax = Math.PI / 2 + .32;
+        const geo = sheet(M, N, (i, j) => {
+          const u = 1 - (1 - i) ** 1.9, inner = j > .8, q = inner ? (1 - j) / .2 : j / .8, a = aMax * (1 - Math.cos(Math.PI * q)) / 2, p = surface(Math.min(u, .9995), a);
+          if (inner) { const d = .045; p[0] = Math.max(.004, p[0] - d * Math.sin(a)); p[1] -= d * Math.max(0, Math.cos(a)); }
+          return [p[0] * s, p[1], p[2]];
+        }, true);
+        if (s > 0) for (let i = 0; i < geo.idx.length; i += 3) [geo.idx[i], geo.idx[i + 1]] = [geo.idx[i + 1], geo.idx[i]];
+        make('elytron_shell_' + n, geo, shell, (x, y, z) => paint(Math.abs(x), y, z), k.elytra[n], mirror(spec.HINGE, s));
+      }
+    }
+    // 小楯板: 前翅の付け根にはさまる三角の板
+    function scutellum({ z: Z, y: Y, w: W, len }) {
+      make('scutellum', mesh((x, y, z) => {
+        const t = (Z - z) / len, w = W * (1 - clamp(t)) + .015;
+        return Math.max(Math.abs(x) - w, Math.abs(z - Z + len / 2) - len / 2 - .02, Math.abs(y - Y - .045 - .05 * clamp(t) + x * x * .5) - .045) * .8 - .02;
+      }, [-W - .12, Y - .2, Z - len - .09], [W + .12, Y + .25, Z + .35], h * .55), shell, () => COL.deep, k.body);
+    }
+    // 脚: 腿節・脛節・符節。局所座標は +Z が先端、+Y が外側
+    function legs() {
+      const thin = (f, kx) => (x, y, z) => f(x / kx, y, z) * kx, q = spec.legSize || 1;
+      for (const L of spec.LEGS) {
+        const pair = k.rig.filter(l => l.id === L.id), { l1, l2, l3 } = pair[0], cell = h * .78, one = L.id === 'fore';
+        const femur = mesh(thin(blend(.08, chain(smooth([[0, 0, -.12, .15 * q], [0, 0, l1 * .25, .21 * q], [0, .01, l1 * .6, .215 * q], [0, 0, l1, .125 * q]])), ell([0, 0, -.02], [.26 * q, .22 * q, .24 * q])), .78), [-.3, -.35, -.4], [.3, .35, l1 + .25], cell);
+        const crown = L.crown ? [-1, 0, 1].map(i => cone([i * .09, .08, l2 * .96], [i * .15, .17, l2 + .13], .05, .012)) : [];
+        const tibia = mesh(blend(.05, thin(chain(smooth([[0, 0, 0, .1 * q], [0, 0, l2 * .3, .095 * q], [0, .015, l2 * .7, .135 * q], [0, .02, l2 * .97, .15 * q]])), .8),
+          ...L.spikes.map(([t, n, b = .075]) => cone([0, .06 * q, l2 * (t - .05)], [0, .1 * q + n, l2 * t + .07], b, .015)), ...crown,
+          ...[-1, 1].slice(one ? 1 : 0).map(i => cone([i * .06, -.09 * q, l2 * .97], [i * .1, -.16, l2 + .2], .035, .01))), [-.26, -.32, -.18], [.26, .5, l2 + .32], cell * .9 * q);
+        const seg = l3 * .72 / 5, bits = [];
+        for (let i = 0; i < 5; i++) bits.push(cone([0, 0, i * seg + .02], [0, 0, (i + 1) * seg - .015 + (i === 4 ? .06 : 0)], .032, i === 4 ? .055 : .052), ...(i < 4 ? [-1, 1].map(s => cone([s * .02, -.02, (i + 1) * seg - .04], [s * .05, -.06, (i + 1) * seg + .03], .024, .016)) : []));
+        const claws = [-1, 1].map(s => chain(smooth([[s * .02, .01, l3 * .77, .034], [s * .1, .03, l3 * .88, .031], [s * .14, -.02, l3 * .98, .026], [s * .135, -.06, l3 * 1.01, .018]]), .01));
+        const tarsus = mesh(blend(.012, ...bits, ...claws), [-.24, -.16, -.08], [.24, .14, l3 + .12], Math.min(h * .42, .0235));
+        for (const { tag, f, t, r } of pair) {
+          make('femur_shell_' + tag, femur, shell, (x, y, z) => mix(COL.red, COL.deep, .35 + z / l1 * .6), f);
+          make('tibia_shell_' + tag, tibia, shell, (x, y, z) => mix(COL.deep, COL.black, z / l2 + y), t);
+          make('tarsus_shell_' + tag, tarsus, shell, () => COL.black, r);
+        }
+      }
+    }
+    return { k, h, COL, shell, mix, make, hairs, rnd, eye, elytra, scutellum, legs };
+  }
+  return { clamp, step, smin, ell, cone, chain, blend, both, rbox, hornShaft, smooth, mesh, mirror, SIDES, wing, skeleton, studio };
+})();
+if (typeof module !== 'undefined') module.exports = BeetleKit;
