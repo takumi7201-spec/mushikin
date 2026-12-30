@@ -22,6 +22,7 @@
 | 虫 | 精細版 | 軽量版 | PS1風ローポリ版 |
 |---|---|---|---|
 | カブトムシ | `kabuto.glb` 約18万三角形 | `kabuto-low.glb` 約6万 | `kabuto-ps1.glb` 605 |
+| オウゴンオニクワガタ | `ougon.glb` 約19万三角形 | `ougon-low.glb` 約6万 | `ougon-ps1.glb` 639 |
 | ノコギリクワガタ | `nokogiri.glb` 約16万三角形 | `nokogiri-low.glb` 約6万 | `nokogiri-ps1.glb` 631 |
 
 - 形はすべてコードで生成します。`npm run export` でGLBを作り直せます(`npm run export nokogiri` で1匹だけ)。
@@ -38,6 +39,7 @@
 
 - カブトムシ: 頭角は先が二度、胸角は一度分かれ([Scientific Reports](https://pmc.ncbi.nlm.nih.gov/articles/PMC10229555))、頭角の断面は三角形に近い([Science News](https://www.sciencenews.org/blog/wild-things/rhinoceros-beetles-horn-shape-reflects-fighting-style))。体長は角を除き30〜54mm([Honda 生きもの図鑑](https://www.honda.co.jp/outdoor/knowledge/adventure/picture-book/kabutomushi/))、頭角は体長の1/3〜2/3。触角は先端3節が片状([ネブラスカ大学](https://unsm-ento.unl.edu/Guide/Scarabaeoidea/Scarabaeidae/Dynastinae/Dynastinae-Key/Dynastinae-key.pdf))
 - ノコギリクワガタ: 大型オスは長く大きく湾曲した大アゴを持ち、体は赤褐色から黒褐色([Honda 生きもの図鑑](https://www.honda.co.jp/outdoor/knowledge/adventure/picture-book/nokogirikuwagata/))。オスの体長は約25.8〜74.7mm。鞘翅長19.7mmより大きい個体が大型([北海道大学](https://www.agr.hokudai.ac.jp/gs/master/2019/19033203.pdf))
+- オウゴンオニクワガタ: 金色の光沢を持ち、体長は約4〜8cm([Insect Wiki](https://insects.fandom.com/wiki/Allotopus)、愛好家が編集)。オスの後脚の脛節には、主な棘の上に小さな棘が2本ある([1894年の記載論文](https://www.zobodat.at/pdf/Deutsche-Ent-Zeitschrift_1894_0161-0167.pdf)、文字認識の乱れあり)
 - クワガタムシ科: 触角は10節で「く」の字に折れ、符節は5節、前脚の脛節は外側に歯を持つ([ネブラスカ大学](https://unsm-ento.unl.edu/Guide/Scarabaeoidea/Lucanidae/Lucanidae-Overview/Lucanidaeinfo.html))
 
-一般的な知識と見た目で決めた点(実測値ではない): 各部の幅と厚み、脚の長さと角度、歯や棘の数と位置、上翅の条溝、毛、色の細部。
+一般的な知識と見た目で決めた点(実測値ではない): オウゴンオニクワガタの大アゴの形(大きな内歯と二又の先)、各部の幅と厚み、脚の長さと角度、歯や棘の数と位置、上翅の条溝、毛、色の細部。

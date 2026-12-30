@@ -19,6 +19,15 @@ module.exports = (Hi, PS1) => {
     });
     for (const s of ['L', 'R']) { let vol = 0; triangles(hi.root.getObjectByName('elytron_shell_' + s), (a, b, c) => { vol += a.dot(b.cross(c)); }); assert.ok(vol > 0, '上翅が裏返り: ' + s); }
   });
+  test(`${Hi.spec.name}: メッシュに穴がない`, () => {
+    hi.root.traverse(o => { // 上翅は付け根と翅端が開いた殻、複眼は継ぎ目のある球なので除く
+      if (!o.isMesh || /hair|eye/.test(o.material.name) || /elytron/.test(o.name)) return;
+      const ix = o.geometry.index.array, edges = new Map(); let open = 0;
+      for (let i = 0; i < ix.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const p = ix[i + a], q = ix[i + b], k = p < q ? p + '_' + q : q + '_' + p; edges.set(k, (edges.get(k) || 0) + 1); }
+      for (const n of edges.values()) if (n === 1) open++;
+      assert.equal(open, 0, `${o.name}: 開いた辺 ${open}`);
+    });
+  });
   test(`${Hi.spec.name}: ローポリ版は700三角形・16色以下、UVは0〜1`, () => {
     let n = 0; lo.root.traverse(o => { if (o.isMesh) { n += triangles(o, () => {}); for (const t of o.geometry.attributes.uv.array) assert.ok(t >= 0 && t <= 1, o.name); } });
     const px = Kit.atlas(PS1.PAINT), used = new Set(); for (let i = 0; i < px.length; i += 4) if (px[i + 3]) used.add(px.slice(i, i + 3).join());

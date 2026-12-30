@@ -107,6 +107,12 @@ const BeetleKit = (() => {
     return [x * r + .004, ye + y * r - seam, z0 - len * u];
   };
 
+  // クワガタの戦う動き: アゴを開いて差し込み、はさんで持ち上げる
+  const grab = (t, ease) => {
+    const open = ease(t / .2) - ease((t - .3) / .07), grip = ease((t - .3) / .07) - ease((t - .78) / .2), up = ease((t - .4) / .13) - ease((t - .68) / .3), down = ease(t / .22) - ease((t - .4) / .1);
+    return { jaw: .3 * open - .13 * grip, nod: .08 * down - .3 * up, pitch: .03 * down - .15 * up, y: .1 * up };
+  };
+
   // ---- 骨格: 関節ノードと動き。精細版とローポリ版で共用する ----
   function skeleton(THREE, spec) {
     const { HEAD, HINGE, FEELER, JAW, LEGS } = spec;
@@ -219,8 +225,8 @@ const BeetleKit = (() => {
         return Math.max(Math.abs(x) - w, Math.abs(z - Z + len / 2) - len / 2 - .02, Math.abs(y - Y - .045 - .05 * clamp(t) + x * x * .5) - .045) * .8 - .02;
       }, [-W - .12, Y - .2, Z - len - .09], [W + .12, Y + .25, Z + .35], h * .55), shell, () => COL.deep, k.body);
     }
-    // 脚: 腿節・脛節・符節。局所座標は +Z が先端、+Y が外側
-    function legs() {
+    // 脚: 腿節・脛節・符節。局所座標は +Z が先端、+Y が外側。色は (外側への高さ, 根元からの割合) で決める
+    function legs({ femur: femurInk = (y, t) => mix(COL.red, COL.deep, .35 + t * .6), tibia: tibiaInk = (y, t) => mix(COL.deep, COL.black, t + y) } = {}) {
       const thin = (f, kx) => (x, y, z) => f(x / kx, y, z) * kx, q = spec.legSize || 1;
       for (const L of spec.LEGS) {
         const pair = k.rig.filter(l => l.id === L.id), { l1, l2, l3 } = pair[0], cell = h * .78, one = L.id === 'fore';
@@ -234,14 +240,14 @@ const BeetleKit = (() => {
         const claws = [-1, 1].map(s => chain(smooth([[s * .02, .01, l3 * .77, .034], [s * .1, .03, l3 * .88, .031], [s * .14, -.02, l3 * .98, .026], [s * .135, -.06, l3 * 1.01, .018]]), .01));
         const tarsus = mesh(blend(.012, ...bits, ...claws), [-.24, -.16, -.08], [.24, .14, l3 + .12], Math.min(h * .42, .0235));
         for (const { tag, f, t, r } of pair) {
-          make('femur_shell_' + tag, femur, shell, (x, y, z) => mix(COL.red, COL.deep, .35 + z / l1 * .6), f);
-          make('tibia_shell_' + tag, tibia, shell, (x, y, z) => mix(COL.deep, COL.black, z / l2 + y), t);
+          make('femur_shell_' + tag, femur, shell, (x, y, z) => femurInk(y, z / l1), f);
+          make('tibia_shell_' + tag, tibia, shell, (x, y, z) => tibiaInk(y, z / l2), t);
           make('tarsus_shell_' + tag, tarsus, shell, () => COL.black, r);
         }
       }
     }
     return { k, h, COL, shell, mix, make, hairs, rnd, eye, elytra, scutellum, legs };
   }
-  return { clamp, step, smin, ell, cone, chain, blend, both, rbox, hornShaft, smooth, mesh, mirror, SIDES, wing, skeleton, studio };
+  return { clamp, step, smin, ell, cone, chain, blend, both, rbox, hornShaft, smooth, mesh, mirror, SIDES, wing, grab, skeleton, studio };
 })();
 if (typeof module !== 'undefined') module.exports = BeetleKit;

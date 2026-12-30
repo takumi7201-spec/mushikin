@@ -1,7 +1,7 @@
 {
   const $ = id => document.getElementById(id), stage = $('stage'), cv = $('cv'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fail = () => { $('wait').textContent = '3D表示を開始できませんでした。通信環境か、ブラウザのWebGL設定を確認してください。'; };
-  const BUGS = { kabuto: { hi: Kabuto3D, ps1: KabutoPS1 }, noko: { hi: Nokogiri3D, ps1: NokogiriPS1 } };
+  const BUGS = { kabuto: { hi: Kabuto3D, ps1: KabutoPS1 }, noko: { hi: Nokogiri3D, ps1: NokogiriPS1 }, ougon: { hi: Ougon3D, ps1: OugonPS1 } };
   const start = () => {
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -17,7 +17,7 @@
       const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, .03).texture;
       const sun = new THREE.DirectionalLight('#fff0d6', 2.6); sun.position.set(-4, 10, 5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; sun.shadow.radius = 5;
       Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 25 }); scene.add(sun);
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: '#6b3a00', opacity: .42 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: model.spec.page?.shade || '#6b3a00', opacity: .42 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
       return { ...model, scene, floor };
     };
 
@@ -45,6 +45,7 @@
       cur.root.traverse(o => { if (o.isMesh) o.material.wireframe = wire; });
       $('rough').hidden = name !== 'ps1'; $('count').textContent = ` ${cur.tri.toLocaleString('ja-JP')}三角形。`;
       const s = cur.spec; $('title').textContent = s.name; $('size').textContent = s.size; $('lift').textContent = s.liftName; target.set(...s.view.target); reach = s.view.dist;
+      for (const n of ['bg', 'ink', 'tab']) { const c = s.page?.[n]; c ? document.documentElement.style.setProperty('--' + n, c) : document.documentElement.style.removeProperty('--' + n); }
       press('models', 'k', name); press('bugs', 'b', b);
     };
 
@@ -74,7 +75,7 @@
     const toggle = b => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); return on; };
     $('wire').onclick = () => { wire = toggle($('wire')); cur.root.traverse(o => { if (o.isMesh) o.material.wireframe = wire; }); };
     $('rough').onclick = () => { rough = toggle($('rough')); };
-    // 住所の # で虫とモデルを直接開ける: #kabuto #kabuto-ps1 #noko #noko-ps1 (#ps1 は以前の形)
+    // 住所の # で虫とモデルを直接開ける: #kabuto #kabuto-ps1 #noko #ougon-ps1 など(#ps1 は以前の形)
     const route = () => { const [b, k] = location.hash.slice(1).split('-'); pick(b in BUGS ? b : 'kabuto', k === 'ps1' || b === 'ps1' ? 'ps1' : 'hi'); };
     const visit = (b, k) => { history.replaceState(null, '', '#' + b + (k === 'ps1' ? '-ps1' : '')); route(); };
     $('models').onclick = e => { const b = e.target.closest('button'); if (b) visit(bug, b.dataset.k); };

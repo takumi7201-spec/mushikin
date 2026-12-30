@@ -10,7 +10,7 @@ const Nokogiri3D = (() => {
     [[.95, .95, 3.22], [.72, .88, 3.3], .08], [[.88, .82, 3.45], [.66, .75, 3.48], .075], [[.76, .69, 3.64], [.56, .62, 3.61], .066], [[.6, .57, 3.79], [.44, .52, 3.71], .055],
   ];
   const spec = {
-    id: 'nokogirikuwagata', name: 'ノコギリクワガタ', size: '大型のオス、体長約6.2cm(大アゴを含む)', liftName: 'はさんで上げる',
+    id: 'nokogirikuwagata', name: 'ノコギリクワガタ', size: '大型のオス、体長約6.2cm(大アゴを含む)', liftName: 'はさんで上げる', lift: Kit.grab,
     view: { target: [0, .8, .55], dist: 14.6 }, shadow: [1.45, 2.7],
     HEAD: [0, .95, 1.3], HINGE: [.4, 1.42, .3], FEELER: [.7, .88, 1.96], JAW: [.5, 1.0, 2.0],
     LEGS: [
@@ -34,12 +34,6 @@ const Nokogiri3D = (() => {
       { name: '腹板', note: '腹側の節', on: 'body', p: [.3, .48, -1.15], n: [0, -1, 0] },
     ],
   };
-  // アゴを開いて差し込み、はさんで持ち上げる
-  spec.lift = (t, ease) => {
-    const open = ease(t / .2) - ease((t - .3) / .07), grip = ease((t - .3) / .07) - ease((t - .78) / .2), up = ease((t - .4) / .13) - ease((t - .68) / .3), down = ease(t / .22) - ease((t - .4) / .1);
-    return { jaw: .3 * open - .13 * grip, nod: .08 * down - .3 * up, pitch: .03 * down - .15 * up, y: .1 * up };
-  };
-
   function build(THREE, { detail = 1 } = {}) {
     const { k, h, COL, shell, mix, make, hairs, rnd, eye, elytra, scutellum, legs } = Kit.studio(THREE, spec, detail), { body, head } = k, { HEAD, FEELER, JAW } = spec;
 
@@ -48,7 +42,7 @@ const Nokogiri3D = (() => {
     make('abdomen', mesh((x, y, z) => {
       const bow = z + .14 * x * x, s = [-.78, -1.05, -1.32, -1.58, -1.84].reduce((m, c) => m + Math.exp(-(((bow - c) / .03) ** 2)), 0);
       return under(x, y, z) + (y < .92 ? .024 * s : 0);
-    }, [-1.15, .3, -2.4], [1.15, 1.45, .85], h * 1.15), shell, (x, y, z) => mix(COL.red, COL.deep, step(-.6, .4, z) * .8 + step(.6, .95, Math.abs(x)) * .3), body);
+    }, [-1.28, .15, -2.55], [1.28, 1.58, 1.0], h * 1.15), shell, (x, y, z) => mix(COL.red, COL.deep, step(-.6, .4, z) * .8 + step(.6, .95, Math.abs(x)) * .3), body);
     elytra((ax, y, z) => mix(mix(COL.red, COL.rust, .7 * Math.exp(-(((ax - .45) / .4) ** 2)) * step(-2.1, -.5, z)), COL.black, .75 * Math.exp(-((ax / .035) ** 2)) + .5 * (1 - step(.88, 1.08, y)) + .4 * step(.05, .4, z)));
     scutellum({ z: .33, y: 1.465, w: .2, len: .3 });
 
