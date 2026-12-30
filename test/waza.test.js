@@ -3,9 +3,9 @@ const Waza = require('../waza.js'), { FILES } = require('../tools/measure.cjs'),
 const made = {}, fighter = (id, slot) => made[id + slot] ??= Waza.fighter(THREE, require(`../models/${FILES[id]}.js`).build(THREE, { detail: .3 }));
 const FX = require('fs').readFileSync(require('path').join(__dirname, '../waza-stage.js'), 'utf8');
 
-test('7匹に投げ技と超必殺技が1つずつあり、名前が重ならない', () => {
+test('どの虫にも投げ技と超必殺技が1つずつあり、名前が重ならない', () => {
   for (const { id } of CARDS) assert.deepStrictEqual(Waza.LIST.filter(w => w.bug === id).map(w => w.kind), ['throw', 'super'], id);
-  for (const k of ['id', 'name', 'kana', 'text']) assert.strictEqual(new Set(Waza.LIST.map(w => w[k])).size, 14, k);
+  for (const k of ['id', 'name', 'kana', 'text']) assert.strictEqual(new Set(Waza.LIST.map(w => w[k])).size, CARDS.length * 2, k);
   for (const w of Waza.LIST) { assert.match(w.kana, /^[ぁ-んー]+$/, w.id); assert.ok(w.base && w.name.length <= 6, w.id); }
 });
 test('振り付けは時刻順で、技の長さに収まる', () => {

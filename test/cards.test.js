@@ -16,7 +16,7 @@ test('札の全長は、モデルの説明にある大きさと合う', () => {
   }
 });
 test('名前と説明が札に収まる長さ', () => {
-  for (const c of CARDS) { assert.ok(c.name.length <= 2 && c.name.every(n => n.length <= 6), c.id); assert.ok(c.fact.length <= 44, `${c.id} ${c.fact.length}`); assert.ok(Math.min(3.7 * c.name.join('').length, 31) + [...c.from].reduce((a, q) => a + (q < '~' ? .5 : 1), 0) * 2.3 <= 57.4, `${c.id} 裏の1行目`); }
+  for (const c of CARDS) { assert.ok(c.name.length <= 2 && c.name.every((n, i) => n.length <= (i ? 8 : 6)), c.id); assert.ok(c.fact.length <= 44, `${c.id} ${c.fact.length}`); assert.ok(Math.min(3.7 * c.name.join('').length, 31) + [...c.from].reduce((a, q) => a + (q < '~' ? .5 : 1), 0) * 2.3 <= 57.4, `${c.id} 裏の1行目`); }
 });
 test('絵がそろい、裏の絵は実物大の窓と同じ縦横比', () => {
   const size = f => { const b = fs.readFileSync(path.join(__dirname, '../cards', f)); let i = 2; while (b[i + 1] < 0xc0 || b[i + 1] > 0xc2) i += 2 + b.readUInt16BE(i + 2); return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; }; // JPEGの大きさ

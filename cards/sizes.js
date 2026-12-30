@@ -41,6 +41,12 @@ const SIZES = {
     "weapon": 4.7,
     "leg": 6.5,
     "height": 4.6
+  },
+  "giraffa": {
+    "length": 10.5,
+    "weapon": 4.9,
+    "leg": 4.6,
+    "height": 2.2
   }
 };
 if (typeof module !== 'undefined') module.exports = SIZES;
