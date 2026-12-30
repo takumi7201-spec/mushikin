@@ -11,3 +11,10 @@ test('オウゴンオニクワガタ: 上翅の平均色が金色', () => {
   const c = hi.root.getObjectByName('elytron_shell_L').geometry.attributes.color.array, m = [0, 0, 0]; c.forEach((v, i) => { m[i % 3] += v; });
   assert.ok(m[0] > m[1] && m[1] > m[2] * 2.5, m.join());
 });
+test('オウゴンオニクワガタ: 体の細長さと大アゴの線が標本写真の比率に近い', () => {
+  for (const m of [hi, lo]) {
+    const jaw = measure(m.root, 'mandible_shell_L'), wing = measure(m.root, 'elytron_shell_L'), slim = (jaw.max.z - wing.min.z) / (wing.max.x * 2);
+    assert.ok(Math.abs(slim - 3) < .12, `全長/体幅 ${slim}`); // 写真では3.0
+    assert.ok(jaw.max.x - jaw.min.x < .3 * (jaw.max.z - jaw.min.z), `大アゴの横幅 ${jaw.max.x - jaw.min.x}`); // まっすぐ
+  }
+});

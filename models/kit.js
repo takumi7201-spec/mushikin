@@ -95,8 +95,8 @@ const BeetleKit = (() => {
   const mirror = (p, s) => [p[0] * s, p[1], p[2]], SIDES = [[1, 'L'], [-1, 'R']];
 
   // 上翅の曲面。u: 付け根→翅端、a: 会合線からの角度。会合線・肩と翅端の隆起・弱い条溝を持つ
-  const wing = ({ w: W, t: H, ye: Y, z0, len, stria = .0075 }) => (u, a) => {
-    const w = W * (u < .45 ? .82 + .18 * Math.sin(u / .45 * Math.PI / 2) : (1 - ((u - .45) / .55) ** 2.7) ** (1 / 2.3));
+  const wing = ({ w: W, t: H, ye: Y, z0, len, stria = .0075, outline: [front, mid, p, q] = [.82, .45, 2.7, 2.3] }) => (u, a) => { // outline: 肩の幅、最も広い位置、翅端のすぼまり方
+    const w = W * (u < mid ? front + (1 - front) * Math.sin(u / mid * Math.PI / 2) : (1 - ((u - mid) / (1 - mid)) ** p) ** (1 / q));
     const t = H * (u < .38 ? .9 + .1 * Math.sin(u / .38 * Math.PI / 2) : (1 - ((u - .38) / .62) ** 2.5) ** (1 / 2.1));
     const ye = Y - .1 * u, lip = 1 - .2 * (1 - clamp(u / .07)) ** 2, bump = (cu, ca, su, sa) => Math.exp(-(((u - cu) / su) ** 2) - ((a - ca) / sa) ** 2);
     let r = 1 + .045 * bump(.1, .95, .07, .2) + .04 * bump(.83, .8, .06, .22);

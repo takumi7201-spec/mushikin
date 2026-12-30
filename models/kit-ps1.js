@@ -78,8 +78,8 @@ const PS1Kit = (() => {
     };
     // 上翅: 精細版と同じ曲面を粗く取る
     const elytra = () => {
-      const surface = Kit.wing(spec.wing), { ye, z0, len } = spec.wing;
-      for (const [s, n] of Kit.SIDES) put('elytron_shell_' + n, new Part(Kit.mirror(spec.HINGE, s)).loft('wing', [0, .12, .4, .68, .88, .9995].map(u => [0, .5, 1.0, 1.5, 1.86].map(a => Kit.mirror(surface(u, a), s))), { close: false, inner: c => [.45 * s, ye - .14, Math.max(z0 - len * .786, Math.min(z0 - .42, c[2]))] }), k.elytra[n]);
+      const surface = Kit.wing(spec.wing), { ye, z0, len, cuts = [0, .12, .4, .68, .88, .9995] } = spec.wing;
+      for (const [s, n] of Kit.SIDES) put('elytron_shell_' + n, new Part(Kit.mirror(spec.HINGE, s)).loft('wing', cuts.map(u => [0, .5, 1.0, 1.5, 1.86].map(a => Kit.mirror(surface(u, a), s))), { close: false, inner: c => [.45 * s, ye - .14, Math.max(z0 - len * .786, Math.min(z0 - .42, c[2]))] }), k.elytra[n]);
     };
     const legs = () => {
       const q = spec.legSize || 1;

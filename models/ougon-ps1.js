@@ -19,27 +19,27 @@ const OugonPS1 = (() => {
   function build(THREE) {
     const { k, put, eye, elytra, legs } = Kit.studio(THREE, spec, PAINT);
     const under = (z, w, d) => [[-w, 1.15, z], [-w * .74, 1.02 - d * .8, z], [0, 1.02 - d, z], [w * .74, 1.02 - d * .8, z], [w, 1.15, z]];
-    put('abdomen', new Part().loft('belly', [under(.45, 1.0, .48), under(-.3, 1.2, .52), under(-1.25, 1.27, .5), under(-2.0, 1.0, .36), under(-2.55, .34, .1)], { close: false, inner: c => [0, 1.45, c[2]] }), k.body);
+    put('abdomen', new Part().loft('belly', [under(.45, .88, .48), under(-.3, 1.06, .52), under(-1.35, 1.1, .5), under(-2.25, .86, .36), under(-2.85, .3, .1)], { close: false, inner: c => [0, 1.45, c[2]] }), k.body);
 
-    put('pronotum', new Part().loft('pro', [[.32, 1.12, .66], [.86, 1.3, .74], [1.32, 1.12, .56], [1.48, .86, .36]].map(([z, x, t]) => ring(8, z, x, t, t * .7, 1.12, -Math.PI / 2, .74)), { caps: [true, true] }), k.body);
-    const y = 1.985, sc = new Part(), P = [[-.24, y - .08, .42], [.24, y - .08, .42], [0, y + .02, .04]];
+    put('pronotum', new Part().loft('pro', [[.32, .98, .6], [.9, 1.14, .69], [1.42, 1.0, .53], [1.6, .74, .36]].map(([z, x, t]) => ring(8, z, x, t, t * .7, 1.12, -Math.PI / 2, .74)), { caps: [true, true] }), k.body);
+    const y = 1.9, sc = new Part(), P = [[-.18, y - .08, .42], [.18, y - .08, .42], [0, y + .02, .12]];
     sc.tri(P, [sc.uv('horn', .1, .6), sc.uv('horn', .6, .6), sc.uv('horn', .3, .3)], [0, 0, 0]); put('scutellum', sc, k.body);
 
     // 頭: 前の角が張り出す
-    const face = new Part(HEAD).loft('pro', [[1.28, .72, .38], [1.72, .98, .44], [2.08, .98, .32], [2.24, .6, .12]].map(([z, x, t]) => ring(8, z, x, t, t * .85, 1.09, -Math.PI / 2, .7)), { caps: [false, true], v: [.1, .92] });
+    const face = new Part(HEAD).loft('pro', [[1.38, .66, .36], [1.8, .91, .43], [2.2, .9, .33], [2.36, .52, .12]].map(([z, x, t]) => ring(8, z, x, t, t * .85, 1.09, -Math.PI / 2, .7)), { caps: [false, true], v: [.1, .92] });
     for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
-      face.limb('horn', [[.82 * s, 1.17, 1.98, .15], [1.12 * s, 1.27, 2.26, 0]], 3, { v: [.2, .9] });
-      eye(face, s, [.9, 1.06, 1.84], .17, .22);
-      face.leaf('hair', [[s * .02, .92, 2.2], [s * .2, .92, 2.18], [s * .11, .78, 2.5]]);
+      face.limb('horn', [[.74 * s, 1.15, 2.04, .14], [.98 * s, 1.21, 2.32, 0]], 3, { v: [.2, .9] });
+      eye(face, s, [.82, 1.06, 1.93], .16, .21);
+      face.leaf('hair', [[s * .02, .92, 2.28], [s * .2, .92, 2.26], [s * .11, .78, 2.56]]);
 
-      // 大アゴ: 太い角柱に、内歯と二又の先を三角錐で足す
-      const jaw = new Part(flip(JAW, s)).limb('horn', [0, 1, 2, 4].map(i => { const p = flip(JAWLINE[i], s); p[3] *= 1.12; return p; }), 4, { v: [0, .75] });
-      for (const [i, r] of [[0, .19], [2, .16], [3, .15]]) { const p = PRONGS[i]; jaw.limb('horn', [[...flip(p[0], s).slice(0, 3), r], [...flip(p[p.length - 1], s).slice(0, 3), 0]], 3, { v: [.55, 1] }); }
-      const [a, b] = PRONGS[1].map(p => flip(p, s)); jaw.leaf('horn', [[a[0], a[1] + .06, a[2] - .13], [a[0], a[1] - .06, a[2] + .13], b.slice(0, 3)]);
+      // 大アゴ: 角柱に、二又の先を三角錐で、細かい歯を三角で足す
+      const jaw = new Part(flip(JAW, s)).limb('horn', [0, 2, 4, 5].map(i => { const p = flip(JAWLINE[i], s); p[3] *= 1.15; return p; }), 4, { v: [0, .55] });
+      for (const i of [0, 1]) { const p = PRONGS[i], a = flip(p[0], s), b = flip(p[p.length - 1], s); jaw.limb('horn', [[a[0], a[1], a[2] - .04, .13], [b[0], b[1], b[2], 0]], 3, { v: [.6, 1] }); }
+      for (const p of PRONGS.slice(2)) { const [a, b] = p.map(q => flip(q, s)); jaw.leaf('horn', [[a[0], a[1], a[2] - .05], [a[0], a[1], a[2] + .05], b.slice(0, 3)]); }
       put('mandible_shell_' + n, jaw, k.jaws[n]);
 
-      const ant = new Part(flip(FEELER, s)).limb('horn', [[.9 * s, .98, 2.06, .045], [1.58 * s, 1.05, 2.26, .05]], 3, { v: [.7, .8] });
-      ant.limb('horn', [[1.58 * s, 1.05, 2.22, .045], [1.58 * s, 1.07, 2.62, .05]], 3, { v: [.7, .8] }).limb('horn', [[1.58 * s, 1.07, 2.58, .05], [1.55 * s, 1.075, 2.74, .12], [1.57 * s, 1.085, 2.92, 0]], 4, { v: [.6, .8] });
+      const ant = new Part(flip(FEELER, s)).limb('horn', [[.8 * s, .98, 2.14, .045], [1.44 * s, 1.05, 2.34, .05]], 3, { v: [.7, .8] });
+      ant.limb('horn', [[1.44 * s, 1.05, 2.3, .045], [1.44 * s, 1.07, 2.7, .05]], 3, { v: [.7, .8] }).limb('horn', [[1.44 * s, 1.07, 2.66, .05], [1.41 * s, 1.075, 2.82, .12], [1.43 * s, 1.085, 3.0, 0]], 4, { v: [.6, .8] });
       put('antenna_shell_' + n, ant, k.antennae[n]);
     }
     put('head_shell', face, k.head); elytra(); legs();
