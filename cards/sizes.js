@@ -83,6 +83,12 @@ const SIZES = {
     "weapon": 0,
     "leg": 7.8,
     "height": 2.7
+  },
+  "tarandus": {
+    "length": 8.5,
+    "weapon": 2.7,
+    "leg": 4.5,
+    "height": 2.2
   }
 };
 if (typeof module !== 'undefined') module.exports = SIZES;

@@ -27,7 +27,7 @@ test('気配はどの格でも当てずっぽうより当たり、上へ行く�
   const hit = s => { const r = rng(9); let n = 0; for (let i = 0; i < 3000; i++) { const m = T.create(['kabuto', 'gachirin'], ['noko', 'uzushio'], s, r); n += m.hint === m.foe.hand; } return n / 3000; }, v = T.RANKS.map(([, s]) => hit(s)); v.forEach((x, i) => { assert.ok(Math.abs(x - T.honest(T.RANKS[i][1])) < .04); if (i) assert.ok(x < v[i - 1] + .02); }); assert.ok(v[0] > .7 && v[5] > .345, v.join(' '));
 });
 test('どの虫カードも技カードも極端に強くも弱くもなく、試合は必ず終わる', () => {
-  const b = {}, a = {}, add = (o, k, w) => { (o[k] ??= [0, 0])[1]++; o[k][0] += w; }, r = rng(77), any = l => l[Math.floor(r() * l.length)]; let turns = 0; const N = 6000;
+  const b = {}, a = {}, add = (o, k, w) => { (o[k] ??= [0, 0])[1]++; o[k][0] += w; }, r = rng(77), any = l => l[Math.floor(r() * l.length)]; let turns = 0; const N = arts.length * 1200; // 1枚あたり約2400試合(標準誤差は約1%)
   for (let k = 0; k < N; k++) { const x = [any(ids), any(arts)], y = [any(ids), any(arts)], m = play(x, y, .6, (m, r) => T.think(m, 'me', .6, r), k * 7919 + 1), w = +(m.over?.win === 'me'); assert.ok(m.over); turns += m.round; add(b, x[0], w); add(b, y[0], 1 - w); add(a, x[1], w); add(a, y[1], 1 - w); }
   for (const o of [b, a]) for (const k in o) { const q = o[k][0] / o[k][1]; assert.ok(q > .42 && q < .58, `${k} の勝率 ${q.toFixed(2)}`); } assert.ok(turns / N > 5 && turns / N < 10, `平均 ${turns / N} 手`);
 });
