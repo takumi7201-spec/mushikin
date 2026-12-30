@@ -50,7 +50,7 @@ const Nokogiri3D = (() => {
       return under(x, y, z) + (y < .92 ? .024 * s : 0);
     }, [-1.15, .3, -2.4], [1.15, 1.45, .85], h * 1.15), shell, (x, y, z) => mix(COL.red, COL.deep, step(-.6, .4, z) * .8 + step(.6, .95, Math.abs(x)) * .3), body);
     elytra((ax, y, z) => mix(mix(COL.red, COL.rust, .7 * Math.exp(-(((ax - .45) / .4) ** 2)) * step(-2.1, -.5, z)), COL.black, .75 * Math.exp(-((ax / .035) ** 2)) + .5 * (1 - step(.88, 1.08, y)) + .4 * step(.05, .4, z)));
-    scutellum({ z: .33, y: 1.42, w: .2, len: .3 });
+    scutellum({ z: .33, y: 1.465, w: .2, len: .3 });
 
     // 前胸: 平たく角ばった板。側縁の中ほどが張り出す
     const plate = blend(.14, rbox([0, .98, .8], [.93, .3, .5], .24), ell([0, 1.0, .7], [1.0, .52, .73]), both(m => chain(smooth([[.88, .98, .36, .05], [1.0, .97, .8, .06], [.9, .97, 1.2, .05]]).map(m), .02)));
