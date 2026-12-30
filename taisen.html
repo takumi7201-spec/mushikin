@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>樹液番付 対戦</title>
+<meta name="claude:search" content="甲虫の3D対戦ゲーム「樹液番付」。カブトムシ、ノコギリクワガタ、オウゴンオニクワガタ、ゴロファ・ポルテリ、ヘラクレスオオカブト、ニジイロクワガタ、コーカサスオオカブトから1匹を選び、コンピューターの虫と切り株の上で戦う。縮む輪に合わせてぶつかり、押す・ふんばる・かち上げで粘りを崩し、投げ技と超必殺技で体力をなくすか、切り株から押し出せば勝ち。勝ち抜き6番と1番勝負。タッチとキーボードに対応。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:#0a0d2c;color:#fff;font:700 16px/1.5 "Zen Kaku Gothic New",sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit;min-height:44px;border:0;border-radius:8px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2,h3,p,ul{margin:0}svg{display:block;width:100%;height:auto;overflow:visible;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900}
+.big{font-family:"Dela Gothic One","Zen Kaku Gothic New",sans-serif;font-weight:400}
+.main{color:#2a0d00;background:linear-gradient(#ffe95c,#ffb000);box-shadow:0 5px 0 #8a4100;font:400 22px/1.2 "Dela Gothic One",sans-serif;padding:13px 26px;transform:skewX(-5deg)}
+.main:active{transform:translateY(4px) skewX(-5deg);box-shadow:0 1px 0 #8a4100}
+.sub{background:#33409a;padding:0 16px}
+
+#pick{min-height:100%;max-width:1180px;margin:auto;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));display:grid;gap:18px 34px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start}
+#logo{grid-column:1/-1;width:min(330px,62vw)}
+#bugs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-content:start}
+#bugs button{padding:0;background:#1b2468;overflow:hidden;border-radius:9px;line-height:1.2;transition:transform .16s}
+#bugs img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 30%}
+#bugs span{display:block;padding:6px 2px 7px;font-size:15px;font-weight:900;white-space:nowrap}
+#bugs button[aria-pressed=true]{background:var(--c);color:#14040a;box-shadow:0 0 0 4px #fff;transform:translateY(-4px)}
+#info{display:grid;gap:14px;align-content:start}
+#name{font:400 clamp(25px,3vw,36px)/1.25 "Dela Gothic One",sans-serif}
+#stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 24px}
+#stats div{display:grid;grid-template-columns:3em 1fr;align-items:center;gap:10px}
+#stats i{height:12px;background:linear-gradient(90deg,var(--c) calc(var(--v)*12.5%),#2a3478 0)}
+#arts{display:grid;gap:10px}#arts p{padding-left:14px;border-left:5px solid #ffb000}#arts p.super{border-color:#ff4a32}#arts b{font:400 19px/1.3 "Dela Gothic One",sans-serif;margin-right:10px}
+#rule{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+#rule button,#rule select{background:#33409a;padding:0 15px}#rule button[aria-pressed=true]{background:#ffe07a;color:#1a1340}
+#rule label{display:flex;gap:8px;align-items:center}
+#how{grid-column:1/-1;border-top:2px solid #2a3478;padding:16px 0 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 26px}
+#how b{color:#ffe07a;display:block}
+#go{position:sticky;bottom:0;grid-column:1/-1;padding:12px 0 max(16px,env(safe-area-inset-bottom));background:linear-gradient(#0a0d2c00,#0a0d2c 30%);text-align:center}
+
+#field{position:fixed;inset:0;display:flex;flex-direction:column;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#stage{position:relative;flex:1 1 auto;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;left:0;right:0;top:0;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:start;pointer-events:none;text-shadow:0 2px 0 #000a}
+#hud::before{content:"";position:absolute;inset:0 0 -34px;z-index:-1;background:linear-gradient(#0a0d2ce6,#0a0d2c00)}#hud{z-index:1}
+.side{display:grid;gap:4px}.side.foe{text-align:right}
+.side b{font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(15px,1.7vw,21px);line-height:1.25}
+.bar{position:relative;height:clamp(16px,2.3vh,24px);background:#250b22;border:3px solid #fff;transform:skewX(-14deg);overflow:hidden}.foe .bar{transform:skewX(14deg)}
+.bar i{position:absolute;inset:0;transform-origin:0 0;background:linear-gradient(#b6ff5a,#2fb51f)}.foe .bar i{transform-origin:100% 0}.bar i.late{background:#ff5a3c;transition:transform .5s .45s}.bar.low i.now{background:linear-gradient(#ffd84a,#f08a00)}
+.sap{height:10px;border-width:2px}.sap i{background:linear-gradient(#ffe07a,#ff9a00)}.sap.full{border-color:#ffe07a}.sap.full i{background:#fff;animation:full .5s infinite alternate}@keyframes full{to{background:#ffb000}}
+.side small{font:400 24px/1.1 "Dela Gothic One",sans-serif;height:26px;color:#ffdf3a}
+#clock{font:400 clamp(27px,3.6vw,42px)/1 "Dela Gothic One",sans-serif;min-width:2.1em;text-align:center;padding-top:4px}
+#clock small{display:block;font:900 14px/1.5 "Zen Kaku Gothic New",sans-serif}
+.grip{position:absolute;left:0;top:0;width:104px;margin-left:-52px;text-align:center;font-weight:900;font-size:14px;line-height:1.2;text-shadow:0 2px 0 #000,0 0 5px #000;pointer-events:none}
+.grip i{display:block;height:11px;border:2px solid #fff;background:linear-gradient(90deg,var(--g) var(--v),#1a1430 0);--g:#4ad0ff}.grip.weak i{--g:#ff3a2a;animation:weak .24s infinite alternate}@keyframes weak{to{border-color:#ffdf3a}}
+.grip span{visibility:hidden;color:#ffe95c;font-size:17px}.grip.weak span{visibility:visible}
+#ring{position:absolute;left:50%;bottom:5%;width:min(170px,34vh);margin-left:calc(min(170px,34vh)/-2);aspect-ratio:1;pointer-events:none}
+#ring text{font:900 19px "Zen Kaku Gothic New",sans-serif;fill:#fff;stroke:#0a0d2c;stroke-width:5px;paint-order:stroke;text-anchor:middle}
+#call,#shout{position:absolute;left:0;right:0;margin:auto;pointer-events:none;opacity:0}
+#call{bottom:4%;width:min(94%,860px);transform-origin:30% 80%}#shout{top:clamp(54px,13%,110px);width:min(72%,430px,78vh)}
+#pause{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:8px;background:#0a0d2cb0;padding:0 14px}
+#pad{position:relative;flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:12px max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:linear-gradient(#1b2468,#0f1442)}
+#pad button{touch-action:none;min-height:74px;font:400 clamp(20px,2.4vw,27px)/1.15 "Dela Gothic One",sans-serif;transform:skewX(-5deg);background:linear-gradient(#5b74ff,#2f3fc4);box-shadow:0 5px 0 #141c6a;padding:0 6px}
+#pad small{display:block;font:700 14px/1.35 "Zen Kaku Gothic New",sans-serif}
+#pad [data-k=push]{background:linear-gradient(#ffe95c,#ffb000);box-shadow:0 5px 0 #8a4100;color:#2a0d00}#pad [data-k=lift]{background:linear-gradient(#53e6a0,#0d9a66);box-shadow:0 5px 0 #054a32;color:#02180f}#pad [data-k=super]{background:linear-gradient(#ff6a3a,#d3122a);box-shadow:0 5px 0 #5e0512}
+#pad button.on,#pad button:active{transform:translateY(4px) skewX(-5deg);box-shadow:0 1px 0 #0008}#pad button.off{filter:saturate(.25) brightness(.55)}#pad button.now{box-shadow:0 0 0 5px #fff,0 5px 0 5px #0006;animation:now .28s infinite alternate}@keyframes now{to{filter:brightness(1.25)}}
+#pad:has(#beat:not([hidden])) [data-k]{visibility:hidden}#pad #beat{position:absolute;inset:12px max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));min-height:0;font-size:30px;background:linear-gradient(#fff,#ffd84a);color:#2a0d00;box-shadow:0 5px 0 #8a4100}
+.sheet{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:22px;background:#0a0d2cd8}
+#vs{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);place-content:center stretch;align-items:center;gap:14px 26px;background:linear-gradient(105deg,var(--a) 0 49.7%,#fff 49.8% 50.2%,var(--b) 50.3%);z-index:3}
+#vs figure{margin:0;width:min(100%,270px,44vh);text-align:center}#vs img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 30%;border:5px solid #fff}#vs figcaption{font:400 clamp(16px,2.6vw,27px)/1.25 "Dela Gothic One",sans-serif;padding-top:10px;text-shadow:0 2px 0 #0008}
+#vs .mid{width:clamp(56px,11vw,130px)}#vs p{grid-column:1/-1;justify-self:center;font-weight:900;background:#0a0d2c;padding:3px 16px;border-radius:99px}#vs progress{grid-column:1/-1;width:min(420px,80vw);height:14px;accent-color:#ffe07a}
+#end{place-content:end center;padding-bottom:7%;background:linear-gradient(#0a0d2c00 25%,#0a0d2ce0);transition:opacity .35s}#end .mark{width:min(440px,72vw)}#end p{font-size:18px;text-shadow:0 2px 0 #000}#end div.row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center}
+#fail{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:24px;text-align:center;background:#0a0d2c;font-size:18px}
+@media(hover:none){.key{display:none!important}}
+@media(max-width:820px){#pick{grid-template-columns:minmax(0,1fr);gap:16px}#bugs{gap:9px}#bugs span{font-size:14px;padding:5px 0 6px}}
+@media(max-width:640px){#pad{grid-template-columns:1fr 1fr;gap:13px}#pad button{min-height:78px}#hud{gap:8px}#vs{gap:12px}.grip{width:84px;margin-left:-42px}}
+@media(max-height:480px){#pad{padding-top:8px;gap:10px}#pad button{min-height:52px;font-size:20px}#pad small{display:none}#ring{bottom:2%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="pick">
+<h1 id="logo" aria-label="樹液番付 対戦"></h1>
+<div id="bugs" role="group" aria-label="自分の虫"></div>
+<div id="info">
+<h2 id="name" aria-live="polite"></h2><div id="stats"></div><div id="arts"></div>
+<div id="rule"><button data-mode="climb">勝ち抜き6番</button><button data-mode="one">1番勝負</button><label class="one">相手 <select id="foe"></select></label><label class="one">強さ <select id="level"></select></label><p id="best"></p></div>
+</div>
+<div id="go"><button class="main" id="begin">試合開始</button></div>
+<div id="how">
+<p><b>立ち合い</b>縮む輪が重なる瞬間に押すと、有利な位置から始まる。</p>
+<p><b>押し合い</b>「押す」で前へ。押すと粘りが減り、「ふんばる」と回復する。</p>
+<p><b>かち上げ</b>相手の粘りが赤い時に決まり、投げ技になる。早すぎると隙ができる。</p>
+<p><b>超必殺技</b>体力の下のゲージが満ちると出せる。相手の押しをふんばると、よくたまる。</p>
+<p><b>追い打ちと受け身</b>技の決まる瞬間に押すと、与える傷が増え、受ける傷が減る。</p>
+</div>
+</main>
+<div id="field" hidden>
+<div id="stage"><canvas id="cv" role="img" aria-label="対戦の3D映像"></canvas>
+<div id="hud"><div class="side me"><b></b><div class="bar life"><i class="late"></i><i class="now"></i></div><div class="bar sap"><i></i></div><small></small></div><div id="clock"><small></small><span></span></div><div class="side foe"><b></b><div class="bar life"><i class="late"></i><i class="now"></i></div><div class="bar sap"><i></i></div><small></small></div></div>
+<div class="grip" data-i="0"><span></span><i></i>粘り</div><div class="grip" data-i="1"><span>かち上げ!</span><i></i>粘り</div>
+<svg id="ring" viewBox="0 0 170 170" aria-hidden="true"><circle cx="85" cy="85" r="34" fill="#0a0d2c70" stroke="#fff" stroke-width="7"/><circle id="near" cx="85" cy="85" r="80" fill="none" stroke="#ffe03a" stroke-width="7"/><text x="85" y="91"></text></svg>
+<div id="call" aria-hidden="true"></div><div id="shout" aria-hidden="true"></div>
+<button id="pause">一時停止</button></div>
+<div id="pad"><button data-k="brace">ふんばる<small class="key">↓ / S</small></button><button data-k="push">押す<small class="key">→ / D</small></button><button data-k="lift">かち上げ<small class="key">スペース</small></button><button data-k="super">超必殺技<small class="key">Enter</small></button><button id="beat" hidden></button></div>
+<div id="vs" class="sheet"></div>
+<div id="rest" class="sheet" hidden><h2>一時停止</h2><button class="main" id="resume">再開</button><button class="sub" id="sound" aria-pressed="true">効果音: 入</button><button class="sub" data-quit>虫を選び直す</button></div>
+<div id="end" class="sheet" hidden><div class="mark"></div><p aria-live="polite"></p><div class="row"><button class="main" id="next"></button><button class="sub" data-quit>虫を選び直す</button></div></div>
+</div>
+<div id="fail" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script src="models/kit.js"></script>
+<script src="models/kabuto3d.js"></script><script src="models/nokogiri3d.js"></script><script src="models/ougon3d.js"></script><script src="models/golofa3d.js"></script><script src="models/hercules3d.js"></script><script src="models/nijiiro3d.js"></script><script src="models/caucasus3d.js"></script>
+<script src="lettering.js"></script><script src="cards/data.js"></script><script src="waza.js"></script><script src="waza-stage.js"></script><script src="oto.js"></script><script src="taisen.js"></script><script src="taisen-view.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)], calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const fail = () => { $('fail').hidden = false; $('fail').textContent = '3D表示を開始できませんでした。通信環境か、ブラウザのWebGL設定を確認してください。'; };
+  const BUGS = { kabuto: () => Kabuto3D, noko: () => Nokogiri3D, ougon: () => Ougon3D, golofa: () => Golofa3D, hercules: () => Hercules3D, niji: () => Nijiiro3D, caucasus: () => Caucasus3D }, SHORT = { kabuto: 'カブト', noko: 'ノコギリ', ougon: 'オウゴン', golofa: 'ゴロファ', hercules: 'ヘラクレス', niji: 'ニジイロ', caucasus: 'コーカサス' };
+  const card = id => CARDS.find(c => c.id === id), full = id => card(id).name.join(''), RED = { deep: '#4a0208', tint: ['#fff3a0', '#ffb000'] }, BLUE = { deep: '#0a1250', tint: ['#ffffff', '#8fd4ff'] };
+  const keep = { get: k => { try { return localStorage.getItem('jueki-' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('jueki-' + k, v); } catch {} } };
+
+  // ---- 虫を選ぶ画面 ----
+  const set = { me: BUGS[keep.get('bug')] ? keep.get('bug') : 'kabuto', mode: 'climb', foe: 'noko', level: 1 }; let climb = null;
+  $('logo').innerHTML = `<svg viewBox="0 0 100 24" aria-hidden="true">${Lettering.letters('樹液番付', 3, 20.5, 16.5, RED, { tilt: -3 })}${Lettering.letters('対戦', 73, 17, 11.5, RED, { tilt: -3 })}</svg>`;
+  $('bugs').innerHTML = CARDS.map(c => `<button data-b="${c.id}" style="--c:${c.main}"><img src="cards/${c.id}.jpg" alt="" loading="lazy"><span>${SHORT[c.id]}</span></button>`).join(''); $('level').innerHTML = Taisen.LEVELS.map(([n], i) => `<option value="${i}">${n}</option>`).join(''); $('level').value = set.level;
+  const choose = () => {
+    const c = card(set.me), s = Taisen.STATS[set.me], best = +(keep.get('best') || 0); if (set.foe === set.me) set.foe = set.me === 'noko' ? 'kabuto' : 'noko';
+    all('#bugs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === set.me)); all('#rule [data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === set.mode)); all('.one').forEach(e => { e.hidden = set.mode !== 'one'; });
+    $('name').textContent = full(set.me); $('info').style.setProperty('--c', c.main); $('stats').innerHTML = [['体力', 'life'], ['押し', 'push'], ['粘り', 'grip'], ['技', 'tech']].map(([n, k]) => `<div role="img" aria-label="${n} ${s[k]}">${n}<i style="--v:${s[k]}"></i></div>`).join('');
+    $('arts').innerHTML = Waza.LIST.filter(w => w.bug === set.me).map(w => `<p class="${w.kind}"><b>${w.name}</b>${w.kind === 'super' ? '超必殺技' : '投げ技'}<br>${w.text}</p>`).join('');
+    $('foe').innerHTML = CARDS.filter(c => c.id !== set.me).map(c => `<option value="${c.id}"${c.id === set.foe ? ' selected' : ''}>${c.name.join('')}</option>`).join(''); $('best').hidden = set.mode !== 'climb' || !best; $('best').textContent = best ? `最高 ${Taisen.RANKS[best - 1][0]}に勝利` : '';
+  };
+  $('bugs').onclick = e => { const b = e.target.closest('button'); if (b) { set.me = b.dataset.b; keep.set('bug', set.me); choose(); } };
+  $('rule').onclick = e => { const v = e.target.dataset.mode; if (v) { set.mode = v; choose(); } }; $('foe').onchange = e => { set.foe = e.target.value; }; $('level').onchange = e => { set.level = +e.target.value; };
+  choose();
+
+  // ---- 試合 ----
+  let renderer, stage, view, m = null, skill = .5, on = false, last = 0, slow = 0, ratio = Math.min(devicePixelRatio, 2), lag = 0, seen = 0, job = 0, rank = '';
+  const held = { push: false, brace: false }, taps = { lift: false, super: false, hit: false }, MARK = { 1: '会心', .6: 'よし' }, ROLE = { charge: 'ぶつかる', chase: '追い打ち', ukemi: '受け身' };
+  const boot = () => { renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true, powerPreference: 'high-performance' }); stage = WazaStage(THREE, renderer, { cards: CARDS, calm }); view = TaisenView(THREE, stage); };
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const size = () => { const w = $('stage').clientWidth, h = $('stage').clientHeight; if ($('cv').width !== Math.floor(w * ratio) || $('cv').height !== Math.floor(h * ratio)) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); } return [w, h]; };
+  function open() { // 組み合わせを見せている間に、虫と技を用意する
+    const foe = climb ? climb.foes[climb.i] : set.foe; [rank, skill] = climb ? Taisen.RANKS[climb.i] : Taisen.LEVELS[set.level]; const a = card(set.me), b = card(foe), me = ++job; on = false;
+    $('pick').hidden = true; $('field').hidden = false; $('rest').hidden = $('end').hidden = true; $('vs').hidden = false; $('vs').style.setProperty('--a', a.deep); $('vs').style.setProperty('--b', b.deep);
+    const face = c => `<figure><img src="cards/${c.id}.jpg" alt=""><figcaption>${c.name.join('<br>')}</figcaption></figure>`; $('vs').innerHTML = `${face(a)}<div class="mid"><svg viewBox="0 0 30 34" aria-label="対">${Lettering.letters('対', 2, 28, 25, RED)}</svg></div>${face(b)}<p>${climb ? `${climb.i + 1}番目の相手 ${rank}` : `1番勝負 ${rank}`}</p><progress max="1" value="0" aria-label="準備"></progress>`;
+    for (const [who, c] of [['me', a], ['foe', b]]) { const s = document.querySelector('.side.' + who); s.querySelector('b').textContent = c.name.join(''); } $('clock').querySelector('small').textContent = rank;
+    const t0 = performance.now(); setTimeout(() => { if (me !== job) return; try { if (!renderer) boot(); size(); const next = view.prepare(BUGS, set.me, foe), go = () => { if (me !== job) return; try { const left = next(); $('vs').querySelector('progress').value = 1 - left; if (left > 0) return void setTimeout(go, 16); } catch (e) { fail(); throw e; } setTimeout(() => { if (me === job) fight(foe); }, Math.max(0, 1500 - (performance.now() - t0))); }; go(); } catch (e) { fail(); throw e; } }, 60);
+  }
+  function fight(foe) { m = Taisen.create(set.me, foe); $('vs').hidden = true; slow = 0; for (const k in held) held[k] = false; for (const k in taps) taps[k] = false; $('call').style.opacity = 0; hud(true); shout('はっけよい', BLUE, 1.3); Oto.drum(.5); run(); }
+  const run = () => { if (on || !m) return; on = true; last = performance.now(); requestAnimationFrame(loop); };
+  let word = { t: 9, len: 1 }; const shout = (text, tone, len = .9) => { const n = [...text].length; $('shout').innerHTML = `<svg viewBox="0 0 100 24">${Lettering.letters(text, 50, 20, Math.min(17, 88 / n), tone, { anchor: 'middle', tilt: -3 })}</svg>`; word = { t: 0, len }; };
+  const show = (el, d, len) => { el.style.opacity = d < 0 || d > len ? 0 : Math.min(1, d / .1, (len - d) / .16); el.style.transform = `scale(${calm ? 1 : 1 + 1.3 * Math.max(0, 1 - d / .14) ** 2})`; };
+
+  function loop(now) {
+    if (!on) return; const raw = Math.max(0, (now - last) / 1000), dt = Math.min(.05, raw); last = now; slow = Math.max(0, slow - dt); const step = dt * (slow > 0 ? .3 : 1), was = m.phase === 'move' ? m.move.t : null, w = m.move?.w;
+    if (raw < .2) { lag = lag * .95 + raw * .05; if (++seen > 90 && lag > .027 && ratio > 1) { ratio = Math.max(1, ratio - .5); seen = 0; } } // 描画が重い端末では、細かさを下げて動きを優先する
+    Taisen.step(m, step, { push: held.push, brace: held.brace, ...taps }, Taisen.think(m, 'foe', skill, step)); for (const k in taps) taps[k] = false;
+    if (was !== null && m.phase === 'move' && m.move.w === w) Oto.play(w, was, m.move.t); m.events.forEach(hear); view.frame(m, step, ...size()); word.t += dt; show($('shout'), word.t, word.len); hud(); requestAnimationFrame(loop);
+  }
+  function hear(e) {
+    if (e.type === 'ready' && m.round > 1) { shout('はっけよい', BLUE, 1.1); Oto.drum(.5); }
+    if (e.type === 'clash') { shout('のこった!', RED, .8); Oto.SOUND.hit({ size: 1.3 }); Oto.drum(.6); }
+    if (e.type === 'mark' && e.who === 'me') { if (e.mark) Oto.tone(e.mark === 1 ? 1320 : 880, .22, .22); else Oto.tone(170, .16, .18, 'sawtooth'); }
+    if (e.type === 'wind') Oto.swish(.4, .12, 300, 1500); if (e.type === 'miss') { Oto.swish(.2, .3, 2600, 500); if (e.who === 'me') shout('早すぎた', BLUE, .7); }
+    if (e.type === 'move') { $('call').innerHTML = Lettering.move(e.w, card(e.w.bug)); }
+    if (e.type === 'damage') { const s = document.querySelector('.side.' + e.who + ' small'); s.textContent = `−${e.dmg}`; s.dataset.t = 1; if (e.ko) slow = .9; }
+    if (e.type === 'over') { if (e.by === 'out') { shout('押し出し', e.win === 'me' ? RED : BLUE, 1.2); Oto.SOUND.slam({ size: 1 }); } if (e.by === 'time') { shout('時間切れ', BLUE, 1.2); Oto.drum(.6); } const id = job; setTimeout(() => { if (id === job) finish(); }, e.by === 'ko' ? 1300 : 2500); }
+  }
+  const grips = all('.grip'), sides = ['me', 'foe'].map(k => document.querySelector('.side.' + k)), pads = Object.fromEntries(all('#pad [data-k]').map(b => [b.dataset.k, b]));
+  function hud(first) {
+    const c = Taisen.cue(m), pushing = m.phase === 'push'; $('clock').querySelector('span').textContent = Math.ceil(m.clock);
+    [m.me, m.foe].forEach((f, i) => { const s = sides[i], [life, sap] = all('.bar', s), k = f.life / f.max; for (const b of life.children) b.style.transform = `scaleX(${k})`; life.classList.toggle('low', k < .35); sap.firstChild.style.transform = `scaleX(${f.sap / 100})`; sap.classList.toggle('full', f.sap >= 100); const n = s.querySelector('small'); if (first || (n.dataset.t && !m.move) || pushing) n.textContent = '';
+      const g = grips[i]; g.hidden = !pushing; if (pushing && !first) { const [x, y] = view.spot(i); g.style.transform = `translate(${x * $('stage').clientWidth}px,${y * $('stage').clientHeight - 40}px)`; g.style.setProperty('--v', f.grip / f.gripMax * 100 + '%'); g.classList.toggle('weak', Taisen.weak(f)); } });
+    const ready = m.me.sap >= 100, stun = m.me.act === 'stun' || m.me.act === 'wind'; pads.super.classList.toggle('off', !ready || !!m.over); pads.super.classList.toggle('now', ready && pushing); pads.lift.classList.toggle('now', pushing && !stun && Taisen.weak(m.foe)); for (const k of ['push', 'brace', 'lift']) pads[k].classList.toggle('off', !!m.over || (stun && pushing)); for (const k in held) pads[k].classList.toggle('on', held[k]);
+    $('beat').hidden = !c; if (c) $('beat').textContent = ROLE[c.me]; const near = c && c.left < 1 && c.left > -.4; $('ring').style.visibility = near ? 'visible' : 'hidden';
+    if (near) { const done = m.me.press; $('near').setAttribute('r', 34 + 60 * Math.max(0, done ?? c.left)); $('near').style.stroke = done === null ? '#ffe03a' : m.me.mark ? '#5cff8a' : '#ff5a4a'; $('ring').querySelector('text').textContent = done === null ? ROLE[c.me] : MARK[m.me.mark] || (done > 0 ? '早い' : '遅い'); }
+    if (m.phase === 'move') { const v = m.move, a = v.kind === 'super' ? Waza.CUT.pose + .04 : .5; show($('call'), v.t - a, v.kind === 'super' ? .95 : 1.1); } else $('call').style.opacity = 0;
+  }
+  function finish() {
+    const { win, by, move } = m.over, won = win === 'me', last = climb && climb.i === Taisen.RANKS.length - 1, how = by === 'ko' ? move.name : by === 'out' ? '押し出し' : '判定'; if (climb && won) { if (climb.i + 1 > +(keep.get('best') || 0)) keep.set('best', climb.i + 1); }
+    $('end').querySelector('.mark').innerHTML = `<svg viewBox="0 0 100 27" aria-label="${won ? '勝ち' : '負け'}">${Lettering.letters(climb && won && last ? '全勝' : won ? '勝ち' : '負け', 50, 23, 22, won ? RED : BLUE, { anchor: 'middle' })}</svg>`;
+    $('end').querySelector('p').textContent = `決まり手 ${how}${climb && won ? last ? '。6匹すべてに勝ちました。' : `。次は${Taisen.RANKS[climb.i + 1][0]}の${full(climb.foes[climb.i + 1])}です。` : ''}`; $('next').textContent = climb && won ? last ? 'もう一度挑戦' : '次の相手へ' : 'もう一度'; $('end').hidden = false; $('next').focus({ preventScroll: true }); if (won) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => Oto.tone(f, .4, .2), i * 110)); else [330, 262].forEach((f, i) => setTimeout(() => Oto.tone(f, .5, .16), i * 200));
+  }
+  const start = () => { climb = set.mode === 'climb' ? { i: 0, foes: shuffle(CARDS.map(c => c.id).filter(id => id !== set.me)) } : null; open(); };
+  $('begin').onclick = () => { Oto.wake(); start(); }; $('next').onclick = () => { Oto.wake(); if (climb && m.over.win === 'me') { if (climb.i === Taisen.RANKS.length - 1) return start(); climb.i++; } open(); };
+  const quit = () => { job++; on = false; m = null; $('field').hidden = true; $('pick').hidden = false; choose(); $('begin').focus({ preventScroll: true }); }; all('[data-quit]').forEach(b => { b.onclick = quit; });
+  const halt = v => { if (!m || m.over || !$('vs').hidden) return; $('rest').hidden = !v; if (v) { on = false; for (const k in held) held[k] = false; $('resume').focus(); } else run(); };
+  $('pause').onclick = () => halt(true); $('resume').onclick = () => { Oto.wake(); halt(false); }; $('sound').onclick = e => { const v = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', v); e.target.textContent = `効果音: ${v ? '入' : '切'}`; Oto.mute(!v); }; document.addEventListener('visibilitychange', () => { if (document.hidden) halt(true); });
+
+  // ---- 操作 ----
+  const down = k => { taps.hit = true; if (k in held) held[k] = true; else if (k in taps) taps[k] = true; }, up = k => { if (k in held) held[k] = false; };
+  for (const b of all('#pad button')) { b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} down(b.dataset.k || 'hit'); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => up(b.dataset.k); b.oncontextmenu = e => e.preventDefault(); }
+  $('cv').onpointerdown = () => { taps.hit = true; };
+  const KEY = { ArrowRight: 'push', KeyD: 'push', ArrowDown: 'brace', KeyS: 'brace', Space: 'lift', Enter: 'super', KeyE: 'super' };
+  addEventListener('keydown', e => { if (!m || $('field').hidden || m.over) return; if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat) halt(on); return; } const k = KEY[e.code]; if (!k || !on) return; e.preventDefault(); if (!e.repeat) down(k); }); addEventListener('keyup', e => { const k = KEY[e.code]; if (k) up(k); }); addEventListener('blur', () => { for (const k in held) held[k] = false; });
+  if (typeof THREE === 'undefined') fail();
+}
+</script></body></html>

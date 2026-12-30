@@ -179,7 +179,7 @@ const BeetleKit = (() => {
       const q = (p - d) / (1 - d), m = -2 * h * (1 - d) / d, z = (2 * q ** 3 - 3 * q * q + 1) * -h + (q ** 3 - 2 * q * q + q) * m + (3 * q * q - 2 * q ** 3) * h + (q ** 3 - q * q) * m, up = Math.sin(Math.PI * q ** .8); // 離れる時も着く時も、地面の流れと同じ速さ
       return V(side * .16 * up, height * up, leg.mid + z);
     }
-    function pose(name, t, gait) { // t は 0〜1。gait: { p: 足運びの周期, k: 強さ 0〜1 } を渡すと、その姿勢のまま走る
+    function pose(name, t, gait, lean) { // t は 0〜1。gait: { p: 足運びの周期, k: 強さ 0〜1 } を渡すと、その姿勢のまま走る。lean: { y, pitch, roll, nod } は、足を着けたまま胴に足す傾き
       const m = { pitch: 0, y: 0, nod: 0, roll: 0, jaw: 0 }, w = Math.sin(t * PI2); let feet = () => still, air = 0; // air: L.air のある脚を床から離し、体に対する位置 [足首, 足先] へ伸ばす割合
       if (name === 'idle') { m.y = .025 * w; m.nod = .03 * Math.sin(t * PI2 + 1); m.jaw = .04 * w; }
       if (name === 'walk') {
@@ -190,6 +190,7 @@ const BeetleKit = (() => {
         Object.assign(m, spec.lift(t, ease)); air = m.air || 0;
         if (spec.reach) { const [x, y, z] = spec.reach(t, ease); feet = leg => leg.id === 'fore' ? V(x * Math.sign(leg.A.x), y, z) : still; }
       }
+      if (lean) for (const k in lean) m[k] += lean[k];
       const run = gait ? gait.k * (1 - air) : 0; let yaw = 0;
       if (run) { const a = gait.p * PI2, base = feet; feet = leg => base(leg).clone().add(stride(leg, gait.p).multiplyScalar(run)); m.y += run * (.05 * Math.cos(a * 2 + .5) - .05); m.pitch += run * .022 * Math.sin(a * 2); m.roll += run * .03 * Math.sin(a); m.nod += run * .035 * Math.sin(a * 2 + .9); yaw = run * .035 * Math.cos(a); }
       body.quaternion.setFromEuler(new THREE.Euler(m.pitch, yaw, m.roll));

@@ -99,7 +99,8 @@ const Waza = (() => {
   ];
   // 超必殺技は、本編(0秒)の前に名乗りの場面が入る: 走り込む → 踏ん張って止まる → 武器を振り上げて見得を切る
   const CUT = { len: 2, skid: -1.08, pose: -.82, z: START.A.z }, INTRO = [[-CUT.len, { z: CUT.z - 11.2, walk: 1 }], [CUT.skid, { z: CUT.z - 1.3 }, 'lin'], [CUT.skid + .02, { lift: 0, pitch: 0 }], [CUT.pose, { z: CUT.z, walk: 0, lift: .16, pitch: .07 }, 'out'], [CUT.pose + .2, { lift: .5, pitch: 0 }, 'out3'], [-.01, { lift: .53 }], [0, { lift: 0 }]];
-  for (const w of LIST) w.cut = w.kind === 'super' ? CUT.len : 0;
+  const CRASH = { gachirin: 1.45, tenrai: 3.05, uzushio: 3.12, marunoko: 3.15, kinkui: 2, ryusei: 2.1, kusanagi: 1.86, senju: 2.2, dandangai: 2.95, hoshikudaki: 4.3, nijibashi: 1.95, nanairo: 3.5, mitsumata: 2.9, kazan: 2.5 }; // 技の決まる瞬間。対戦では、ここで体力が減る
+  for (const w of LIST) { w.cut = w.kind === 'super' ? CUT.len : 0; w.crash = CRASH[w.id]; }
 
   // ---- 振り付けの読み取り ----
   const tracks = (rows, base) => { const out = {}, start = Math.min(0, rows[0][0]); let was = start; for (const k in base) out[k] = [[-9, base[k], 'lin']]; for (const [t, set, ease = 'io'] of rows) { for (const k in set) if (k !== 'yd' && k !== 'zd') { const l = out[k], z = l.at(-1); if (z[0] < was && t > start) l.push([was, z[1], 'lin', true]); l.push([t, set[k], ease]); } was = t; } return out; };
@@ -116,7 +117,7 @@ const Waza = (() => {
     const film = new THREE.MeshBasicMaterial({ color: '#ffcf8a', transparent: true, opacity: .22, side: THREE.DoubleSide, depthWrite: false }), wg = new THREE.ShapeGeometry(shape, 14); wg.rotateX(-Math.PI / 2);
     for (const [s, n] of [[1, 'L'], [-1, 'R']]) { const w = wings[n] = new THREE.Group(); w.position.copy(elytra[n].position); w.position.y -= .1; w.scale.x = s; for (const k of [0, 1]) { const m = new THREE.Mesh(wg, film); m.name = 'hindwing_' + n; w.add(m); } body.add(w); }
     const set = (s, t, run = 0) => { // s: 振り付けの値  run: 走った距離
-      model.pose('lift', Math.min(.999, Math.max(0, s.lift)), s.walk > 0 && { p: run / model.stride, k: EASE.io(Math.min(1, s.walk * 4)) });
+      model.pose('lift', Math.min(.999, Math.max(0, s.lift)), s.walk > 0 && { p: run / model.stride, k: EASE.io(Math.min(1, s.walk * 4)) }, s.lean);
       rig.forEach((l, i) => { const side = l.H.x > 0 ? 1 : -1, w = s.air * .5; if (w || s.curl) l.f.quaternion.multiply(q.setFromEuler(e.set(Math.sin(t * 17 + i * 2.1) * w - s.curl * .5, Math.cos(t * 13 + i * 1.7) * w * side, 0))); if (s.curl) l.t.quaternion.multiply(q.setFromEuler(e.set(s.curl * .9, 0, 0))); });
       for (const [k, n] of [[1, 'L'], [-1, 'R']]) { elytra[n].rotation.set(.55 * s.wings, -1.05 * s.wings * k, -.3 * s.wings * k); const w = wings[n]; w.visible = s.wings > .25; w.children.forEach((m, i) => { m.rotation.z = .3 + .75 * Math.sin(t * 95 + i * 1.6); m.rotation.y = .25 - .5 * (1 - s.wings); }); }
       g.visible = s.vis > .5;

@@ -42,7 +42,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script src="models/kit.js"></script>
 <script src="models/kabuto3d.js"></script><script src="models/nokogiri3d.js"></script><script src="models/ougon3d.js"></script><script src="models/golofa3d.js"></script><script src="models/hercules3d.js"></script><script src="models/nijiiro3d.js"></script><script src="models/caucasus3d.js"></script>
-<script src="lettering.js"></script><script src="cards/data.js"></script><script src="waza.js"></script><script src="waza-stage.js"></script>
+<script src="lettering.js"></script><script src="cards/data.js"></script><script src="waza.js"></script><script src="waza-stage.js"></script><script src="oto.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, fail = () => { $('wait').hidden = false; $('wait').textContent = '3D表示を開始できませんでした。通信環境か、ブラウザのWebGL設定を確認してください。'; };
@@ -51,23 +51,16 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     const renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true, powerPreference: 'high-performance' }), stage = WazaStage(THREE, renderer, { cards: CARDS, calm }), red = { deep: '#4a0208', tint: ['#fff3a0', '#ffb000'] };
     $('logo').innerHTML = `<svg viewBox="0 0 108 24" aria-hidden="true">${Lettering.letters('樹液番付', 3, 20.5, 16.5, red, { tilt: -3 })}${Lettering.letters('必殺技', 73, 17, 10.5, red, { tilt: -3 })}</svg>`;
 
-    // 効果音: 短い雑音と低い音を、その場で合成する
-    let ac = null, noise, loud = true; const wake = () => { if (ac) return ac.resume(); try { ac = new AudioContext(); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch { ac = null; } };
-    const swish = (sec, vol, f0, f1, type = 'bandpass') => { if (!ac || !loud) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = noise; s.loop = true; f.type = type; f.Q.value = 1; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + sec); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + sec); s.connect(f).connect(g).connect(ac.destination); s.start(t, Math.random() * .5); s.stop(t + sec); };
-    const thud = (sec, vol, f0, f1, type = 'sine') => { if (!ac || !loud) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + sec); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + sec); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + sec); };
-    const SOUND = { hit: o => { swish(.12, .35, 3200, 700); thud(.16, .4 * Math.min(1.4, o.size), 210, 60); }, slam: o => { swish(.5, .4, 900, 70, 'lowpass'); thud(.55, .7 * Math.min(1.4, o.size), 120, 30); }, trail: () => swish(.45, .13, 500, 2600), slash: () => swish(.22, .3, 6000, 1200, 'highpass'), bolt: () => { swish(.6, .35, 5000, 200); thud(.3, .15, 1400, 90, 'sawtooth'); }, beams: () => thud(.9, .14, 300, 1500, 'sawtooth'), volcano: () => { swish(.9, .4, 300, 90, 'lowpass'); thud(.7, .4, 80, 35); }, whirl: () => swish(1.6, .2, 300, 1500), saw: () => thud(1.4, .07, 480, 900, 'sawtooth'), flurry: () => { for (let i = 0; i < 12; i++) setTimeout(() => swish(.07, .22, 4200, 1300), i * 105); }, shatter: () => swish(.9, .45, 5200, 400), rain: () => { for (let i = 0; i < 8; i++) setTimeout(() => thud(.4, .05, 1500 + 240 * (i * 5 % 7), 1400), i * 170); } };
-
-    const { len, skid, pose } = Waza.CUT, CUES = [[skid, () => swish(.3, .3, 2600, 400)], [pose + .05, () => { swish(.8, .32, 300, 4200); thud(.7, .4, 90, 240, 'sawtooth'); }]]; for (let t = -len; t < skid; t += .115) CUES.push([t, () => { swish(.05, .16, 1500, 500); thud(.05, .16, 150, 70); }]); // 名乗りの場面: 足音、急停止、見得
 
     let move = null, foe = 'noko', bug = 'kabuto', t = 0, on = false, slow = false, last = 0, ready = false, kept = 0;
     const press = (box, key, v) => $(box).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset[key] === v));
-    const label = m => { const c = CARDS.find(c => c.id === m.bug), n = m.name.length, x = n > 4 ? 7 : n > 2 ? 12 : 28; $('call').innerHTML = `<svg viewBox="0 0 100 30">${Lettering.letters(m.name, x, 25, Math.min(17.5, 82 / n), c, { tilt: -4 })}<text x="${x + 1}" y="6.6" font-size="3.6" fill="#fff" stroke="${c.deep}" stroke-width="1.1" paint-order="stroke" stroke-linejoin="round" transform="rotate(-4 12 8)">${m.kana}</text></svg>`; };
+    const label = m => { $('call').innerHTML = Lettering.move(m, CARDS.find(c => c.id === m.bug)); };
     const size = () => { const w = $('stage').clientWidth, h = $('stage').clientHeight, r = Math.min(devicePixelRatio, 2); if ($('cv').width !== Math.round(w * r) || $('cv').height !== Math.round(h * r)) { renderer.setPixelRatio(r); renderer.setSize(w, h, false); } return [w, h]; };
     const show = () => { // 技名: 超必殺技は名乗りの間、投げ技は組み付いた後に出る
       const a = move.cut ? Waza.CUT.pose + .04 : .5, len = move.cut ? .95 : 1.25, d = t - a, k = d < 0 || d > len ? 0 : Math.min(1, d / .12, (len - d) / .16), z = calm ? 1 : 1 + 1.6 * Math.max(0, 1 - d / .14) ** 2; $('call').style.opacity = k; $('call').style.transform = `scale(${z})`;
       stage.draw(t, ...size()); $('seek').value = (t + move.cut) / (move.end + move.cut);
     };
-    const loop = now => { if (!on) return; const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; const was = t; t += dt * Waza.pace(move, t) * (slow ? .3 : 1); for (const [at, kind, o] of move.fx) if (was < at && t >= at) SOUND[kind]?.(o); if (was < 0) for (const [at, f] of CUES) if (was < at && t >= at) f(); show(); if (t < move.end + 5) requestAnimationFrame(loop); else on = false; };
+    const loop = now => { if (!on) return; const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; const was = t; t += dt * Waza.pace(move, t) * (slow ? .3 : 1); Oto.play(move, was, t); show(); if (t < move.end + 5) requestAnimationFrame(loop); else on = false; };
     const run = () => { t = -move.cut - .001; if (!on) { on = true; last = performance.now(); requestAnimationFrame(loop); } };
     const pick = (id, go = true) => {
       move = Waza.LIST.find(w => w.id === id); bug = move.bug; if (foe === bug) foe = bug === 'noko' ? 'kabuto' : 'noko'; const job = ++kept; on = false;
@@ -78,11 +71,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
       setTimeout(() => { if (job !== kept) return; try { stage.load(BUGS, move, foe); } catch (e) { fail(); throw e; } ready = true; $('wait').hidden = true; if (go) run(); else { t = move.cut ? -.5 : .9; show(); } }, 30);
     };
     $('bugs').innerHTML = CARDS.map(c => `<button data-b="${c.id}" style="--c:${c.main}">${SHORT[c.id]}</button>`).join('');
-    $('bugs').onclick = e => { const b = e.target.dataset.b; if (b) { wake(); pick(Waza.LIST.find(w => w.bug === b && w.kind === move.kind).id); } };
-    $('moves').onclick = e => { const b = e.target.closest('button'); if (b) { wake(); b.dataset.w === move.id && ready ? run() : pick(b.dataset.w); } };
-    $('foe').onchange = e => { foe = e.target.value; wake(); pick(move.id); };
-    $('again').onclick = () => { wake(); if (ready) run(); };
-    for (const [id, f] of [['slow', v => { slow = v; }], ['sound', v => { loud = v; wake(); }]]) $(id).onclick = e => { const v = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', v); f(v); };
+    $('bugs').onclick = e => { const b = e.target.dataset.b; if (b) { Oto.wake(); pick(Waza.LIST.find(w => w.bug === b && w.kind === move.kind).id); } };
+    $('moves').onclick = e => { const b = e.target.closest('button'); if (b) { Oto.wake(); b.dataset.w === move.id && ready ? run() : pick(b.dataset.w); } };
+    $('foe').onchange = e => { foe = e.target.value; Oto.wake(); pick(move.id); };
+    $('again').onclick = () => { Oto.wake(); if (ready) run(); };
+    for (const [id, f] of [['slow', v => { slow = v; }], ['sound', v => { Oto.mute(!v); Oto.wake(); }]]) $(id).onclick = e => { const v = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', v); f(v); };
     $('seek').oninput = e => { if (!ready) return; on = false; t = e.target.value * (move.end + move.cut) - move.cut; show(); };
     addEventListener('resize', () => { if (ready && !on) show(); });
     const want = location.hash.slice(1); pick(Waza.LIST.some(w => w.id === want) ? want : 'tenrai', !calm);

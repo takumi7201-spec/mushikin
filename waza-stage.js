@@ -3,7 +3,7 @@ const WazaStage = (THREE, renderer, { cards, calm = false } = {}) => {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = c => new THREE.Color(c), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = x => { x = clamp(x); return x * x * (3 - 2 * x); }, env01 = (t, a, len, b) => ease(t / a) * (1 - ease((t - len + b) / b));
   const dice = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 16 / 9, .3, 420), arena = new THREE.Group(), fxRoot = new THREE.Group(); scene.add(arena, fxRoot); scene.fog = new THREE.Fog('#1b2a4a', 45, 130);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 16 / 9, .3, 420), arena = new THREE.Group(), free = new THREE.Group(); let fxRoot = free; scene.add(arena, free); scene.fog = new THREE.Fog('#1b2a4a', 45, 130);
   const NOISE = 'float h1(float n){return fract(sin(n*127.1)*43758.5453);} float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);} vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);}';
   const shader = (uniforms, vertexShader, fragmentShader, extra) => new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader: NOISE + fragmentShader, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, ...extra });
   const UV = 'varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
@@ -129,11 +129,12 @@ const WazaStage = (THREE, renderer, { cards, calm = false } = {}) => {
 
   // ---- 虫と技の用意 ----
   const pool = {}; let now = null;
-  const get = (builders, id, slot) => pool[id + slot] ??= Waza.fighter(THREE, builders[id]().build(THREE, { detail: .5 }));
-  const wipe = () => { fxRoot.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== null) [o.material].flat().forEach(m => m.dispose()); }); fxRoot.clear(); };
-  function load(builders, move, foe) {
-    if (now) { wipe(); scene.remove(now.A.g, now.D.g); }
-    const A = get(builders, move.bug, 'A'), D = get(builders, foe, 'D'), card = cards.find(c => c.id === move.bug), run = Waza.plan(THREE, move, A, D); pal = { light: move.tone?.[0] ?? card.glow, main: move.tone?.[1] ?? card.main, deep: card.deep }; scene.add(A.g, D.g);
+  const get = (builders, id) => pool[id] ??= Waza.fighter(THREE, builders[id]().build(THREE, { detail: .5 })), tone = (card, move) => ({ light: move?.tone?.[0] ?? card.glow, main: move?.tone?.[1] ?? card.main, deep: card.deep });
+  const cast = (...list) => { for (const id in pool) if (!id.endsWith('G')) { const f = pool[id]; if (!list.includes(f)) scene.remove(f.g); else if (f.g.parent !== scene) scene.add(f.g); } };
+  const wipe = root => { root.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== null) [o.material].flat().forEach(m => m.dispose()); }); root.clear(); };
+  // 技1つ分の演出をまとめて用意する。対戦では4技を先に作っておき、use で切り替える
+  function make(builders, move, foe) {
+    const A = get(builders, move.bug), D = get(builders, foe), card = cards.find(c => c.id === move.bug), run = Waza.plan(THREE, move, A, D), group = new THREE.Group(); pal = tone(card, move); cast(A, D); fxRoot = group; scene.add(group);
     const w = { A, D, where: run.where, ghosts: [], sa: null, eye: null, at: (p, t = w.t0) => typeof p === 'string' ? run.where(p, t) : Array.isArray(p) ? V(p[0], p[1], p[2] === 'D' ? run.where('D', t).z : p[2]) : p.clone(),
       clones: n => { const key = move.bug + 'G', src = pool[key] ??= Waza.fighter(THREE, builders[move.bug]().build(THREE, { detail: .22 })); w.src = src; return w.ghosts = Array.from({ length: n }, () => { const mat = shader({ k: { value: 0 }, c: { value: C(pal.main) } }, 'varying vec3 n,v; void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', 'uniform float k; uniform vec3 c; varying vec3 n,v; void main(){float f=pow(1.-abs(dot(normalize(n),v)),1.6);gl_FragColor=vec4(mix(c,vec3(1.),f*.3),(.22+f)*k);}', { side: THREE.FrontSide, depthWrite: true }), root = src.g.clone(true); root.visible = false; root.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = o.receiveShadow = false; if (/^hindwing|hair|fringe|brush/.test(o.name)) o.visible = false; } }); put(root, 4); const nodes = []; root.traverse(o => nodes.push(o)); return { root, mat, nodes }; }); },
       copy: g => { if (!w.srcNodes || w.srcNodes[0] !== w.src.g) { w.srcNodes = []; w.src.g.traverse(o => w.srcNodes.push(o)); } if (w.srcT !== w.t) { w.src.set({ ...w.sa, vis: 1, walk: 0 }, w.t); w.srcT = w.t; } for (let i = 1; i < g.nodes.length; i++) { g.nodes[i].quaternion.copy(w.srcNodes[i].quaternion); g.nodes[i].position.copy(w.srcNodes[i].position); } } };
@@ -145,26 +146,54 @@ const WazaStage = (THREE, renderer, { cards, calm = false } = {}) => {
       for (const x of [-2, 2]) for (const z of [3, -1.6]) add(skid + .06, 'dust', { at: foot(pose, x, z), size: .5, n: 7 });
       add(pose + .1, 'hit', { at: run.where('A', pose).add(V(-5, 2.4, -7)), size: 2, behind: true }); marks.shake.push([pose + .06, .3, .22]);
     }
-    now = { move, A, D, run, live, marks, w, card }; Object.assign(back.material.uniforms.a.value, C(card.glow)); back.material.uniforms.b.value.set(card.main); back.material.uniforms.c.value.set(card.deep); for (const k of ['a', 'b', 'c']) track.material.uniforms[k].value.copy(back.material.uniforms[k].value); lines.material.uniforms.a.value.set(card.glow); sky.material.uniforms.tint.value.set(card.main);
-    for (const o of fxRoot.children) o.visible = false; renderer.compile(scene, camera); return now;
+    for (const o of group.children) o.visible = false; renderer.compile(scene, camera); group.visible = false; fxRoot = free; return { move, A, D, run, live, marks, w, card, group, pal };
   }
+  const drop = rec => { wipe(rec.group); scene.remove(rec.group); if (now === rec) now = null; };
+  function use(rec) {
+    if (now === rec) return rec; if (now) now.group.visible = false; now = rec; pal = rec.pal; rec.group.visible = true; const { card } = rec; back.material.uniforms.a.value.set(card.glow); back.material.uniforms.b.value.set(card.main); back.material.uniforms.c.value.set(card.deep); for (const k of ['a', 'b', 'c']) track.material.uniforms[k].value.copy(back.material.uniforms[k].value); lines.material.uniforms.a.value.set(card.glow); sky.material.uniforms.tint.value.set(card.main);
+    return rec;
+  }
+  const load = (builders, move, foe) => { if (now) drop(now); return use(make(builders, move, foe)); };
   const sum = (list, t, f = .3) => list.reduce((a, [t0, len, k]) => Math.max(a, t < t0 || t > t0 + len ? 0 : k * env01(t - t0, f, len, f)), 0);
 
-  // 時刻 t の場面を描く(名乗りは負の時刻)
-  function draw(t, W, H) {
-    const { move, run, live, marks, w, card, A, D } = now, cut = t < 0, asp = W / H; camera.aspect = asp; w.t = t; const s = run.state(t); w.sa = s.A;
-    const e = run.eye(t), wide = clamp(1.5 / asp, 1, 1.75); w.eye = e; camera.fov = e.fov; camera.position.copy(e.at).addScaledVector(e.from, e.dist * wide); if (camera.position.y < .7) camera.position.y = .7; camera.up.set(0, 1, 0); camera.lookAt(e.at);
+  // 時刻 t の場面を描く(名乗りは負の時刻)。flip: 切り株の反対側から見る(攻め手が右になる)
+  function draw(t, W, H, flip = false) {
+    const { move, run, live, marks, w, card, A, D } = now; cast(A, D); free.visible = false; now.group.visible = true; const side = flip && t >= 0 ? -1 : 1; rim.position.set(14 * side, 8, -8 * side); const cut = t < 0, asp = W / H; camera.aspect = asp; w.t = t; const s = run.state(t); w.sa = s.A;
+    const e = run.eye(t); e.from.x *= side; e.from.z *= side; const wide = clamp(1.5 / asp, 1, 1.75); w.eye = e; camera.fov = e.fov; camera.position.copy(e.at).addScaledVector(e.from, e.dist * wide); if (camera.position.y < .7) camera.position.y = .7; camera.up.set(0, 1, 0); camera.lookAt(e.at);
     if (cut) { const { skid, pose } = Waza.CUT, p = A.g.position.clone().setY(1), r = clamp((t + move.cut) / (skid + move.cut)), k = 1 - (1 - clamp((t - pose + .06) / .22)) ** 3, z = clamp((t - pose) / -pose); camera.fov = 40; camera.position.set(p.x + 7.4 - r * 1.2 - k * 1.2, p.y + .9 - k * .9 + r * .2, p.z + 11.5 - r * 1.6 + k * (.9 - z * .8)).sub(p).multiplyScalar(clamp(1.3 / asp, 1, 1.5)).add(p); camera.lookAt(p.x + (asp > 1.2 ? 1 : 0), p.y + (asp > 1.2 ? .5 : 0) + k * .9, p.z + .6 + r * .4); camera.rotateZ(-.03 - k * .08); }
     camera.rotateZ(e.roll * (cut ? 0 : 1));
     if (!calm) for (const [t0, len, k] of marks.shake) { const d = t - t0; if (d >= 0 && d < len) { const a = k * (1 - d / len) ** 2; camera.position.add(V(Math.sin(d * 91) * a, Math.sin(d * 77 + 1) * a, Math.cos(d * 83) * a)); } }
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     const space = sum(marks.space, t, .5), night = Math.max(sum(marks.night, t, .35), space), hot = t - (move.fx.find(f => f[1] === 'slam' && f[2].size > 1)?.[0] ?? 99); sky.position.copy(camera.position); sky.material.uniforms.space.value = space; sky.material.uniforms.dark.value = night; scene.fog.color.set('#2a2f4c').lerp(C(card.main).multiplyScalar(.18), night); scene.fog.near = 45 + space * 400; scene.fog.far = 130 + space * 600;
-    arena.visible = !cut && space < .98; track.visible = shade.visible = cut; track.material.uniforms.o.value.copy(A.g.position); D.g.visible = !cut; back.visible = cut; back.material.uniforms.k.value = 1; sun.intensity = 2.8 - night * .9; rim.color.set('#8fc0ff').lerp(C(card.light || card.glow), cut ? 1 : night); rim.intensity = cut ? 5 : 2.2 + night * 2.4; const p = A.g.position; sun.target.position.set(0, clamp(p.y - 6, 0, 400), 2); if (cut) sun.target.position.copy(p).setY(0); sun.position.copy(sun.target.position).add(V(-8, 22, 10));
+    arena.visible = !cut && space < .98; track.visible = shade.visible = cut; track.material.uniforms.o.value.copy(A.g.position); D.g.visible = !cut; back.visible = cut; back.material.uniforms.k.value = 1; sun.intensity = 2.8 - night * .9; rim.color.set('#8fc0ff').lerp(C(card.light || card.glow), cut ? 1 : night); rim.intensity = cut ? 5 : 2.2 + night * 2.4; const p = A.g.position; sun.target.position.set(0, clamp(p.y - 6, 0, 400), 2); if (cut) sun.target.position.copy(p).setY(0); sun.position.copy(sun.target.position).add(V(-8 * side, 22, 10 * side));
     glow.position.copy(D.g.position).add(V(0, 2, 0)); glow.color.set(pal.main); glow.intensity = hot >= 0 && hot < .8 ? 900 * (1 - hot / .8) ** 2 : 0;
     const l = cut ? 0 : sum(marks.lines, t, .12); lines.visible = l > .01; lines.material.uniforms.k.value = l * (calm ? .35 : 1); for (const m of [lines, back]) { m.material.uniforms.t.value = calm ? 0 : t + 9; m.material.uniforms.asp.value = asp; }
     const f = cut ? clamp(1 - (t + move.cut) / .16) * .8 : Math.max(0, ...marks.shake.filter(m => m[2] >= .8).map(([t0]) => t >= t0 ? .5 * (1 - (t - t0) / .14) : 0), move.cut ? .8 * (1 - t / .2) : 0); veil.visible = f > 0 && !calm; veil.material.uniforms.k.value = f; veil.material.uniforms.c.value.set('#fff8e4');
     for (const [t0, ups, objs] of live) { const d = t - t0; if (d < 0) for (const o of objs) o.visible = false; else for (const up of ups) up(d, t); }
     renderer.setClearColor('#000'); renderer.render(scene, camera);
   }
-  return { load, draw, has: (a, d) => !!pool[a + 'A'] && !!pool[d + 'D'] };
+
+  // ---- 対戦中の自由な場面 ----
+  // 演出をその場で出す。by: 色のもとになる虫
+  const lively = []; let count = 0;
+  function pop(kind, o, by, t, life = 2.6) {
+    const keep = [fxRoot, pal], n = free.children.length; fxRoot = free; pal = tone(cards.find(c => c.id === by)); const w = { at: p => Array.isArray(p) ? V(...p) : p.clone(), t0: t, seed: ++count * 13 }, ups = FX[kind](o, w); lively.push([t, ups, free.children.slice(n), life]); [fxRoot, pal] = keep;
+  }
+  const clear = () => { lively.length = 0; wipe(free); };
+  // S: { bugs: [{ id, s: 振り付けの値, run: 走った距離 }, …], eye: { x, y, z: 見る点, az, el, dist, roll, fov }, lines, shake, glow: [虫の番号, 強さ] }
+  function live(t, W, H, S) {
+    const fs = S.bugs.map(b => pool[b.id]), asp = W / H, e = S.eye, wide = clamp(1.5 / asp, 1, 1.6); cast(...fs); if (now) now.group.visible = false; free.visible = true;
+    S.bugs.forEach(({ s, run }, i) => { const f = fs[i]; f.set(s, t, run); f.g.position.set(s.x, s.y, s.z); f.g.rotation.set(s.pitch, s.yaw, s.roll, 'YXZ'); f.g.updateMatrixWorld(true); });
+    camera.aspect = asp; camera.fov = e.fov || 38; camera.up.set(0, 1, 0); const at = V(e.x, e.y, e.z); camera.position.set(Math.sin(e.az) * Math.cos(e.el), Math.sin(e.el), Math.cos(e.az) * Math.cos(e.el)).multiplyScalar(e.dist * wide).add(at); if (camera.position.y < .7) camera.position.y = .7; camera.lookAt(at); camera.rotateZ(e.roll || 0);
+    if (!calm && S.shake) camera.position.add(V(Math.sin(t * 91) * S.shake, Math.sin(t * 77 + 1) * S.shake, Math.cos(t * 83) * S.shake)); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    sky.position.copy(camera.position); sky.material.uniforms.space.value = sky.material.uniforms.dark.value = 0; scene.fog.color.set('#2a2f4c'); scene.fog.near = 45; scene.fog.far = 130; arena.visible = true; track.visible = shade.visible = back.visible = veil.visible = false;
+    sun.intensity = 2.8; sun.target.position.set(0, 0, e.z); sun.position.set(-8, 22, e.z + 10); rim.position.set(14, 8, -8); rim.color.set('#8fc0ff'); rim.intensity = 2.2;
+    const g = S.glow; glow.intensity = g ? g[1] : 0; if (g) { glow.position.copy(fs[g[0]].g.position).add(V(0, 3, 0)); glow.color.set(cards.find(c => c.id === S.bugs[g[0]].id).main); }
+    lines.visible = S.lines > .01; lines.material.uniforms.k.value = S.lines * (calm ? .35 : 1); lines.material.uniforms.t.value = calm ? 0 : t; lines.material.uniforms.asp.value = asp;
+    for (let i = lively.length - 1; i >= 0; i--) { const [t0, ups, objs, life] = lively[i], d = t - t0; if (d > life || d < 0) { for (const o of objs) { o.geometry?.dispose(); o.material?.dispose?.(); free.remove(o); } lively.splice(i, 1); } else for (const up of ups) up(d, t); }
+    renderer.setClearColor('#000'); renderer.render(scene, camera);
+  }
+  // 虫の頭上の、画面での位置(0〜1)
+  const spot = (id, up = 3.4) => { const p = pool[id].g.position.clone().add(V(0, up, 0)).project(camera); return [(p.x + 1) / 2, (1 - p.y) / 2]; };
+  return { load, draw, make, use, drop, live, pop, clear, spot, bug: id => pool[id], ready: (builders, id) => get(builders, id), has: (a, d) => !!pool[a] && !!pool[d] };
 };
