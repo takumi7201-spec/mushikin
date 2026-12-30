@@ -149,7 +149,10 @@ const BeetleKit = (() => {
         m.y = .02 * Math.cos(t * PI2 * 2); m.roll = .02 * w; m.nod = .03 * Math.sin(t * PI2 * 2);
         feet = leg => { const p = (t + leg.group * .5) % 1; return p < .5 ? V(0, 0, .36 - p * 1.44) : V(0, .34 * Math.sin((p - .5) * PI2), -.36 + (p - .5) * 1.44); };
       }
-      if (name === 'lift') Object.assign(m, spec.lift(t, ease)); // 虫ごとの戦う動き
+      if (name === 'lift') { // 虫ごとの戦う動き。reach があれば前脚の足先も動かす [外, 上, 前]
+        Object.assign(m, spec.lift(t, ease));
+        if (spec.reach) { const [x, y, z] = spec.reach(t, ease); feet = leg => leg.id === 'fore' ? V(x * Math.sign(leg.A.x), y, z) : still; }
+      }
       body.quaternion.setFromEuler(new THREE.Euler(m.pitch, 0, m.roll));
       body.position.copy(center).sub(center.clone().applyQuaternion(body.quaternion)); body.position.y += m.y;
       head.rotation.set(m.nod, 0, 0);
@@ -226,7 +229,8 @@ const BeetleKit = (() => {
       }, [-W - .12, Y - .2, Z - len - .09], [W + .12, Y + .25, Z + .35], h * fine), shell, (x, y, z) => ink(x, clamp((Z - z) / len)), k.body);
     }
     // 脚: 腿節・脛節・符節。局所座標は +Z が先端、+Y が外側。色は (外側への高さ, 根元からの割合, 脚の種類) で決める
-    // L.shin: 脛節の太さ4点。spec.tarsus: 符節の節目の位置(符節の長さに対する割合)
+    // L.shin: 脛節の太さ4点。spec.tarsus か L.tarsus: 符節の節目の位置(符節の長さに対する割合)
+    // L.arch, L.bow: 符節の弓なりの高さと、外へのふくらみ。L.claw: 爪の長さ(cm)
     function legs({ femur: femurInk = (y, t) => mix(COL.red, COL.deep, .35 + t * .6), tibia: tibiaInk = (y, t) => mix(COL.deep, COL.black, t + y) } = {}) {
       const thin = (f, kx) => (x, y, z) => f(x / kx, y, z) * kx, q = spec.legSize || 1;
       for (const L of spec.LEGS) {
@@ -236,14 +240,15 @@ const BeetleKit = (() => {
         const tibia = mesh(blend(.05, thin(chain(smooth([[0, 0, 0, w0 * q], [0, 0, l2 * .3, w1 * q], [0, .015, l2 * .7, w2 * q], [0, .02, l2 * .97, w3 * q]])), .8),
           ...L.spikes.map(([t, n, b = .075]) => cone([0, .06 * q, l2 * (t - .05)], [0, .1 * q + n, l2 * t + .07], b, .015)), ...crown,
           ...[-1, 1].slice(one ? 1 : 0).map(i => cone([i * .06, -.09 * q, l2 * .97], [i * .1, -.16, l2 + .2], .035, .01))), [-.26, -.32, -.18], [.26, .5, l2 + .32], cell * .9 * q);
-        const seg = l3 * .72 / 5, at = i => spec.tarsus ? l3 * spec.tarsus[i] : i * seg, bits = [];
-        for (let i = 0; i < 5; i++) bits.push(cone([0, 0, at(i) + .02], [0, 0, at(i + 1) - .015 + (i === 4 ? .06 : 0)], .032, i === 4 ? .055 : .052), ...(i < 4 ? [-1, 1].map(s => cone([s * .02, -.02, at(i + 1) - .04], [s * .05, -.06, at(i + 1) + .03], .024, .016)) : []));
-        const claws = [-1, 1].map(s => chain(smooth([[s * .02, .01, l3 * .77, .034], [s * .1, .03, l3 * .88, .031], [s * .14, -.02, l3 * .98, .026], [s * .135, -.06, l3 * 1.01, .018]]), .01));
-        const tarsus = mesh(blend(.012, ...bits, ...claws), [-.24, -.16, -.08], [.24, .14, l3 + .12], Math.min(h * .42, .0235));
+        const seg = l3 * .72 / 5, cut = L.tarsus || spec.tarsus, at = i => cut ? l3 * cut[i] : i * seg, up = z => L.arch ? L.arch * Math.sin(Math.PI * Math.min(1, z / l3)) : 0, tip = f => L.claw ? l3 - L.claw * (1.01 - f) / .24 : l3 * f, bits = [];
+        for (let i = 0; i < 5; i++) bits.push(cone([0, up(at(i)), at(i) + .02], [0, up(at(i + 1)), at(i + 1) - .015 + (i === 4 ? .06 : 0)], .032, i === 4 ? .055 : .052), ...(i < 4 ? [-1, 1].map(s => cone([s * .02, up(at(i + 1)) - .02, at(i + 1) - .04], [s * .05, up(at(i + 1)) - .06, at(i + 1) + .03], .024, .016)) : []));
+        const claws = [-1, 1].map(s => chain(smooth([[s * .02, up(tip(.77)) + .01, tip(.77), .034], [s * .1, up(tip(.88)) + .03, tip(.88), .031], [s * .14, up(tip(.98)) - .02, tip(.98), .026], [s * .135, up(tip(1.01)) - .06, tip(1.01), .018]]), .01));
+        const toe = blend(.012, ...bits, ...claws), shape = side => { const b = side * (L.bow || 0); return mesh(b ? (x, y, z) => toe(x - b * Math.sin(Math.PI * clamp(z / l3)), y, z) : toe, [-.24 + Math.min(0, b), -.16, -.08], [.24 + Math.max(0, b), .14 + (L.arch || 0), l3 + .12], Math.min(h * .42, .0235)); };
+        const tarsus = L.bow ? { L: shape(1), R: shape(-1) } : shape(1);
         for (const { tag, f, t, r } of pair) {
           make('femur_shell_' + tag, femur, shell, (x, y, z) => femurInk(y, z / l1, L.id), f);
           make('tibia_shell_' + tag, tibia, shell, (x, y, z) => tibiaInk(y, z / l2, L.id), t);
-          make('tarsus_shell_' + tag, tarsus, shell, () => COL.black, r);
+          make('tarsus_shell_' + tag, L.bow ? tarsus[tag.at(-1)] : tarsus, shell, () => COL.black, r);
         }
       }
     }
