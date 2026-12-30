@@ -112,9 +112,9 @@ const BeetleKit = (() => {
   const mirror = (p, s) => [p[0] * s, p[1], p[2]], SIDES = [[1, 'L'], [-1, 'R']];
 
   // 上翅の曲面。u: 付け根→翅端、a: 会合線からの角度。会合線・肩と翅端の隆起・弱い条溝を持つ
-  const wing = ({ w: W, t: H, ye: Y, z0, len, stria = .0075, outline: [front, mid, p, q] = [.82, .45, 2.7, 2.3] }) => (u, a) => { // outline: 肩の幅、最も広い位置、翅端のすぼまり方
+  const wing = ({ w: W, t: H, ye: Y, z0, len, stria = .0075, outline: [front, mid, p, q] = [.82, .45, 2.7, 2.3], crest }) => (u, a) => { // outline: 肩の幅、最も広い位置、翅端のすぼまり方。crest: 最も高い位置と、付け根の高さの割合
     const w = W * (u < mid ? front + (1 - front) * Math.sin(u / mid * Math.PI / 2) : (1 - ((u - mid) / (1 - mid)) ** p) ** (1 / q));
-    const t = H * (u < .38 ? .9 + .1 * Math.sin(u / .38 * Math.PI / 2) : (1 - ((u - .38) / .62) ** 2.5) ** (1 / 2.1));
+    const t = H * (crest ? (u < crest[0] ? crest[1] + (1 - crest[1]) * Math.sin(u / crest[0] * Math.PI / 2) : (1 - ((u - crest[0]) / (1 - crest[0])) ** 2.5) ** (1 / 2.1)) : u < .38 ? .9 + .1 * Math.sin(u / .38 * Math.PI / 2) : (1 - ((u - .38) / .62) ** 2.5) ** (1 / 2.1));
     const ye = Y - .1 * u, lip = 1 - .2 * (1 - clamp(u / .07)) ** 2, bump = (cu, ca, su, sa) => Math.exp(-(((u - cu) / su) ** 2) - ((a - ca) / sa) ** 2);
     let r = 1 + .045 * bump(.1, .95, .07, .2) + .04 * bump(.83, .8, .06, .22);
     const fade = step(.04, .16, u) * (1 - step(.78, .92, u));
@@ -226,7 +226,7 @@ const BeetleKit = (() => {
 
     function eye(n, c, r) { const s = n === 'L' ? 1 : -1, g = new THREE.SphereGeometry(r, 28, 20); g.scale(.8, 1, 1); g.translate(c[0] * s - spec.HEAD[0], c[1] - spec.HEAD[1], c[2] - spec.HEAD[2]); add('eye_' + n, g, eyeMat, k.head); }
     // 上翅: 曲面に厚みをつけた左右の殻
-    function elytra(paint) {
+    function elytra(paint, mat = shell) {
       const surface = wing(spec.wing);
       for (const [s, n] of SIDES) {
         const [gm, gn] = spec.wing.grid || [72, 100], M = Math.round(gm * detail), N = Math.round(gn * detail), aMax = Math.PI / 2 + .32;
@@ -236,20 +236,20 @@ const BeetleKit = (() => {
           return [p[0] * s, p[1], p[2]];
         }, true);
         if (s > 0) for (let i = 0; i < geo.idx.length; i += 3) [geo.idx[i], geo.idx[i + 1]] = [geo.idx[i + 1], geo.idx[i]];
-        make('elytron_shell_' + n, geo, shell, (x, y, z) => paint(Math.abs(x), y, z, s), k.elytra[n], mirror(spec.HINGE, s));
+        make('elytron_shell_' + n, geo, mat, (x, y, z) => paint(Math.abs(x), y, z, s), k.elytra[n], mirror(spec.HINGE, s));
       }
     }
     // 小楯板: 前翅の付け根にはさまる三角の板
-    function scutellum({ z: Z, y: Y, w: W, len, rise = .05, bend = 1, fine = .55, outline = t => 1 - t, ink = () => COL.deep }) { // outline: 前(0)から後ろ(1)への半幅の割合。bend: 1より小さいと、上翅の肩に沿って丸く上がる
+    function scutellum({ z: Z, y: Y, w: W, len, rise = .05, bend = 1, fine = .55, outline = t => 1 - t, ink = () => COL.deep, mat = shell }) { // outline: 前(0)から後ろ(1)への半幅の割合。bend: 1より小さいと、上翅の肩に沿って丸く上がる
       make('scutellum', mesh((x, y, z) => {
         const t = (Z - z) / len, w = W * outline(clamp(t)) + .015;
         return Math.max(Math.abs(x) - w, Math.abs(z - Z + len / 2) - len / 2 - .02, Math.abs(y - Y - .045 - rise * clamp(t) ** bend + x * x * .5) - .045) * .8 - .02;
-      }, [-W - .12, Y - .2, Z - len - .09], [W + .12, Y + (bend < 1 ? rise + .2 : .25), Z + .35], h * fine), shell, (x, y, z) => ink(x, clamp((Z - z) / len)), k.body);
+      }, [-W - .12, Y - .2, Z - len - .09], [W + .12, Y + (bend < 1 ? rise + .2 : .25), Z + .35], h * fine), mat, (x, y, z) => ink(x, clamp((Z - z) / len)), k.body);
     }
     // 脚: 腿節・脛節・符節。局所座標は +Z が先端、+Y が外側。色は (外側への高さ, 根元からの割合, 脚の種類) で決める
     // L.shin: 脛節の太さ4点。spec.tarsus か L.tarsus: 符節の節目の位置(符節の長さに対する割合)
     // L.arch, L.bow: 符節の弓なりの高さと、外へのふくらみ。L.claw: 爪の長さ(cm)
-    function legs({ femur: femurInk = (y, t) => mix(COL.red, COL.deep, .35 + t * .6), tibia: tibiaInk = (y, t) => mix(COL.deep, COL.black, t + y) } = {}) {
+    function legs({ femur: femurInk = (y, t) => mix(COL.red, COL.deep, .35 + t * .6), tibia: tibiaInk = (y, t) => mix(COL.deep, COL.black, t + y), thigh = shell } = {}) { // thigh: 腿節の材質
       const thin = (f, kx) => (x, y, z) => f(x / kx, y, z) * kx, q = spec.legSize || 1;
       for (const L of spec.LEGS) {
         const pair = k.rig.filter(l => l.id === L.id), { l1, l2, l3 } = pair[0], cell = h * .78, one = L.id === 'fore', [w0, w1, w2, w3] = L.shin || [.1, .095, .135, .15];
@@ -264,7 +264,7 @@ const BeetleKit = (() => {
         const toe = blend(.012, ...bits, ...claws), shape = side => { const b = side * (L.bow || 0); return mesh(b ? (x, y, z) => toe(x - b * Math.sin(Math.PI * clamp(z / l3)), y, z) : toe, [-.24 + Math.min(0, b), -.16, -.08], [.24 + Math.max(0, b), .14 + (L.arch || 0), l3 + .12], Math.min(h * .42, .0235)); };
         const tarsus = L.bow ? { L: shape(1), R: shape(-1) } : shape(1);
         for (const { tag, f, t, r } of pair) {
-          make('femur_shell_' + tag, femur, shell, (x, y, z) => femurInk(y, z / l1, L.id), f);
+          make('femur_shell_' + tag, femur, thigh, (x, y, z) => femurInk(y, z / l1, L.id), f);
           make('tibia_shell_' + tag, tibia, shell, (x, y, z) => tibiaInk(y, z / l2, L.id), t);
           make('tarsus_shell_' + tag, L.bow ? tarsus[tag.at(-1)] : tarsus, shell, () => COL.black, r);
         }
