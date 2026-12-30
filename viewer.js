@@ -4,22 +4,47 @@
   const start = () => {
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .1, 80);
-    const { root, animations, parts } = Kabuto3D.build(THREE, { detail: .75 }); scene.add(root);
+    const camera = new THREE.PerspectiveCamera(30, 1, .1, 80);
+    const hiScene = () => {
+      const scene = new THREE.Scene(), model = Kabuto3D.build(THREE, { detail: .75 }); scene.add(model.root);
 
-    // 映り込み用の環境: 上の大きな面光源と、周囲の黄色い反射
-    const env = new THREE.Scene(); env.background = new THREE.Color(.42, .34, .2);
-    for (const [x, y, z, w, h, d, i] of [[-4, 9, 3, 7, .1, 5, 9], [9, 4, -3, .1, 5, 6, 4], [0, 3, 10, 8, 3, .1, 2], [0, -6, 0, 20, .1, 20, 1.1]]) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(i, i * .95, i * .82) })); m.position.set(x, y, z); env.add(m);
-    }
-    const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, .03).texture;
-    const sun = new THREE.DirectionalLight('#fff0d6', 2.6); sun.position.set(-4, 10, 5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; sun.shadow.radius = 5;
-    Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 25 }); scene.add(sun);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: '#6b3a00', opacity: .42 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+      // 映り込み用の環境: 上の大きな面光源と、周囲の黄色い反射
+      const env = new THREE.Scene(); env.background = new THREE.Color(.42, .34, .2);
+      for (const [x, y, z, w, h, d, i] of [[-4, 9, 3, 7, .1, 5, 9], [9, 4, -3, .1, 5, 6, 4], [0, 3, 10, 8, 3, .1, 2], [0, -6, 0, 20, .1, 20, 1.1]]) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(i, i * .95, i * .82) })); m.position.set(x, y, z); env.add(m);
+      }
+      const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, .03).texture;
+      const sun = new THREE.DirectionalLight('#fff0d6', 2.6); sun.position.set(-4, 10, 5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; sun.shadow.radius = 5;
+      Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 25 }); scene.add(sun);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: '#6b3a00', opacity: .42 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+      return { ...model, scene, floor };
+    };
 
-    const mixer = new THREE.AnimationMixer(root), acts = Object.fromEntries(animations.map(a => [a.name, mixer.clipAction(a)]));
-    let now = acts.idle; now.play(); if (calm) mixer.timeScale = 0;
-    const move = name => { const n = acts[name]; mixer.timeScale = calm && name === 'idle' ? 0 : 1; if (n === now) return; n.reset().play(); now.crossFadeTo(n, .25); now = n; };
+    // PS1風: 240本相当の小さな画面に描き、最近傍で引き伸ばす
+    const loScene = () => {
+      const scene = new THREE.Scene(), model = KabutoPS1.build(THREE), skin = KabutoPS1.material(THREE, model.map), base = KabutoPS1.ground(THREE);
+      model.root.traverse(o => { if (o.isMesh) o.material = skin; }); scene.add(model.root, base.group);
+      return { ...model, scene, floor: base.group, skins: [skin, base.mat] };
+    };
+    const small = new THREE.WebGLRenderTarget(320, 240, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), blit = new THREE.Scene();
+    blit.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: small.texture } }, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 v; void main() { gl_FragColor = texture2D(t, v); }', depthTest: false })));
+
+    // 選ばれた方だけを組み立て、二度目からは使い回す
+    const made = {}; let cur = null, kind = '', motion = 'idle', wire = false, rough = true, wait = 0;
+    const pick = name => {
+      if (name === kind) return; kind = name;
+      if (!made[name]) {
+        const m = made[name] = name === 'ps1' ? loScene() : hiScene();
+        m.mixer = new THREE.AnimationMixer(m.root); m.acts = Object.fromEntries(m.animations.map(a => [a.name, m.mixer.clipAction(a)]));
+        m.tri = 0; m.root.traverse(o => { if (o.isMesh) m.tri += (o.geometry.index || o.geometry.attributes.position).count / 3; });
+      }
+      cur = made[name]; cur.mixer.stopAllAction(); cur.now = cur.acts[motion]; cur.now.reset().play(); cur.mixer.update(0);
+      cur.root.traverse(o => { if (o.isMesh) o.material.wireframe = wire; });
+      $('rough').hidden = name !== 'ps1'; $('count').textContent = ` ${cur.tri.toLocaleString('ja-JP')}三角形。`;
+      $('models').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o.dataset.k === name));
+    };
+
+    const move = name => { const n = cur.acts[motion = name]; if (n === cur.now) return; n.reset().play(); cur.now.crossFadeTo(n, .25); cur.now = n; };
 
     // 回転と拡大
     const view = { a: .75, b: 1.2, z: 1 }, goal = { ...view }, target = new THREE.Vector3(0, 1.25, .75), pts = new Map(); let gap = 0;
@@ -43,15 +68,20 @@
     $('views').onclick = e => { const b = e.target.closest('button'); if (!b) return; const [a, t] = b.dataset.v.split(',').map(Number); goal.a = a + Math.round((goal.a - a) / Math.PI / 2) * Math.PI * 2; goal.b = t; goal.z = 1; mark(b); };
     $('moves').onclick = e => { const b = e.target.closest('button'); if (!b) return; move(b.dataset.m); $('moves').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); };
     const toggle = b => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); return on; };
-    $('wire').onclick = () => { const on = toggle($('wire')); root.traverse(o => { if (o.isMesh) o.material.wireframe = on; }); };
+    $('wire').onclick = () => { wire = toggle($('wire')); cur.root.traverse(o => { if (o.isMesh) o.material.wireframe = wire; }); };
+    $('rough').onclick = () => { rough = toggle($('rough')); };
+    // 住所の #ps1 でローポリ版を直接開ける
+    const route = () => pick(location.hash === '#ps1' ? 'ps1' : 'hi');
+    $('models').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.k === kind) return; history.replaceState(null, '', b.dataset.k === 'ps1' ? '#ps1' : '#hi'); route(); };
+    addEventListener('hashchange', route);
     let names = true; $('names').onclick = () => { names = toggle($('names')); };
 
     // 部位名: 左右の余白に並べ、引き出し線でつなぐ
-    const tags = parts.map(p => { const s = document.createElement('span'), b = document.createElement('b'), i = document.createElement('i'); b.textContent = p.name; i.textContent = p.note; s.append(b, i); $('tags').append(s); return s; });
+    const tags = Kabuto3D.skeleton(THREE).parts.map(p => { const s = document.createElement('span'), b = document.createElement('b'), i = document.createElement('i'); b.textContent = p.name; i.textContent = p.note; s.append(b, i); $('tags').append(s); return s; });
     const P = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Quaternion();
     function label(w, h) {
       const small = w < 560, side = { l: [], r: [] }; let svg = '';
-      parts.forEach((p, i) => {
+      cur.parts.forEach((p, i) => {
         P.copy(p.pos); p.node.localToWorld(P); D.copy(p.dir).applyQuaternion(p.node.getWorldQuaternion(Q));
         const facing = D.lengthSq() === 0 || D.dot(camera.position.clone().sub(P)) > 0; P.project(camera);
         const x = (P.x + 1) / 2 * w, y = (1 - P.y) / 2 * h, on = names && facing && x > 0 && x < w && y > 0 && y < h;
@@ -79,10 +109,17 @@
       const k = calm ? 1 : 1 - Math.exp(-dt * 9); for (const n of ['a', 'b', 'z']) view[n] += (goal[n] - view[n]) * k;
       const dist = 13.5 * view.z * Math.max(1, (w < 560 ? 1.5 : 1.7) / camera.aspect);
       camera.position.setFromSphericalCoords(dist, view.b, view.a).add(target); camera.lookAt(target);
-      floor.visible = camera.position.y > .1;
-      mixer.update(dt); scene.updateMatrixWorld(); camera.updateMatrixWorld(); label(w, h); renderer.render(scene, camera);
+      cur.floor.visible = camera.position.y > .1;
+      const lo = kind === 'ps1' && rough, go = calm && motion === 'idle' ? 0 : dt;
+      wait += go; if (!lo || wait >= 1 / 15) { cur.mixer.update(wait); wait = 0; } // 粗い描画では動きも毎秒15コマ
+      cur.scene.updateMatrixWorld(); camera.updateMatrixWorld(); label(w, h);
+      if (kind === 'ps1') for (const s of cur.skins) { s.uniforms.rough.value = +rough; s.uniforms.res.value.set(small.width, small.height); }
+      if (lo) {
+        const H = 240, W = Math.round(H * w / h); if (small.width !== W) small.setSize(W, H);
+        renderer.setRenderTarget(small); renderer.clear(); renderer.render(cur.scene, camera); renderer.setRenderTarget(null); renderer.render(blit, flat);
+      } else renderer.render(cur.scene, camera);
     });
-    mark($('views').querySelector('button')); $('wait').remove();
+    route(); mark($('views').querySelector('button')); $('wait').remove();
   };
   // 案内文を先に描いてから組み立てる
   requestAnimationFrame(() => setTimeout(() => { try { start(); } catch (e) { console.error(e); fail(); } }, 30));
