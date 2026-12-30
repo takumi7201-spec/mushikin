@@ -2,7 +2,7 @@
 // 寸法は標本画像(真上・真横)を測って合わせた。標準の大きさで作り、spec.scale で実寸(全長約13.5cm)にする
 const Hercules3D = (() => {
   const Kit = typeof module !== 'undefined' ? require('./kit.js') : BeetleKit;
-  const { clamp, step, smin, ell, cone, chain, blend, both, smooth, tube, mesh, SIDES } = Kit;
+  const { clamp, step, smin, ell, cone, chain, blend, both, smooth, sliced, tube, mesh, SIDES } = Kit;
   // 角の中心線 [x, y, z, 縦の半径, 横の半径]
   const BACKHORN = [[0, 2.05, 2.1, .228, .245], [0, 2.09, 2.3, .222, .2], [0, 2.2, 2.5, .182, .165], [0, 2.31, 2.755, .152, .145], [0, 2.425, 3.16, .122, .13], [0, 2.49, 3.57, .104, .12], [0, 2.49, 3.97, .093, .113], [0, 2.455, 4.38, .084, .104], [0, 2.4, 4.785, .073, .089], [0, 2.32, 5.09, .057, .07], [0, 2.2, 5.29, .043, .052], [0, 2.09, 5.41, .029, .032], [0, 2.04, 5.455, .014, .015]];
   const HEADHORN = [[0, 1.1, 1.72, .19, .18], [0, 1.15, 1.94, .185, .16], [0, 1.18, 2.106, .158, .13], [0, 1.2, 2.35, .134, .108], [0, 1.239, 2.654, .122, .1], [0, 1.273, 2.96, .115, .095], [0, 1.308, 3.263, .109, .09], [0, 1.355, 3.466, .103, .085], [0, 1.456, 3.67, .096, .08], [0, 1.578, 3.85, .088, .074], [0, 1.71, 4.055, .078, .066], [0, 1.81, 4.16, .064, .054], [0, 1.95, 4.235, .045, .04], [0, 2.06, 4.26, .018, .018]];
@@ -42,12 +42,7 @@ const Hercules3D = (() => {
     return { nod: .27 * open - .07 * grip, pitch: .05 * open - a, y: .57 * up * up - .03 * open, air: ease((t - .31) / .15) - ease((t - .69) / .1) };
   };
 
-  // z で切った楕円
-  const slices = smooth(CHEST, 10), chest = (x, y, z) => {
-    let i = 0; while (i < slices.length - 2 && slices[i + 1][0] < z) i++;
-    const a = slices[i], b = slices[i + 1], t = clamp((z - a[0]) / (b[0] - a[0])), [, c, v, u] = a.map((w, j) => w + (b[j] - w) * t), Y = y - c;
-    const A = Math.hypot(x / u, Y / v), B = Math.hypot(x / u / u, Y / v / v); return B < 1e-9 ? -Math.min(u, v) : A * (A - 1) / B;
-  };
+  const chest = sliced(CHEST.map(([z, c, v, u]) => [z, c, v, v, u]));
   const backTube = tube(BACKHORN), fangs = both(m => cone(m([.09, 2.0, 2.45]), m([.245, 1.79, 2.515]), .1, .03));
   const thorax = (x, y, z) => { // 前胸は輪切り、角は管。重なる区間でなめらかに乗り換える
     const w = step(2.12, 2.42, z), d = (w < 1 ? chest(x, y, z) * (1 - w) : 0) + (w > 0 ? backTube(x, y, z) * w : 0);
@@ -55,7 +50,7 @@ const Hercules3D = (() => {
   };
 
   function build(THREE, { detail = 1 } = {}) {
-    const { k, h, COL, shell, mix, make, hairs, rnd, eye, elytra, scutellum, legs } = Kit.studio(THREE, spec, detail), { body, head } = k, { HEAD, FEELER } = spec, fine = Math.min(h * .6, .027);
+    const { k, h, COL, shell, mix, make, hairs, rnd, face, elytra, scutellum, legs } = Kit.studio(THREE, spec, detail), { body, head } = k, { HEAD, FEELER } = spec, fine = Math.min(h * .6, .027);
 
     // 胸部下面と腹部。前胸と上翅の間は毛の生えた首になる
     const under = blend(.25, ell([0, 1.0, -.05], [1.02, .5, .85]), ell([0, 1.0, -1.2], [1.1, .52, 1.26]), ell([0, .72, .15], [.62, .24, .75])), neck = ell([0, 1.3, .36], [.82, .84, .3]);
@@ -91,14 +86,7 @@ const Hercules3D = (() => {
     const skull = blend(.1, ell([0, .98, 1.7], [.36, .27, .4]), ell([0, .84, 1.95], [.23, .13, .2]), both(m => cone(m([.07, .78, 2.08]), m([.09, .75, 2.17]), .06, .025)), cone([0, 1.05, 1.7], [0, 1.16, 2.0], .2, .17));
     make('head_shell', mesh(skull, [-.52, .55, 1.15], [.52, 1.45, 2.35], h * .75), shell, () => COL.black, head, HEAD);
     make('cephalic_horn', mesh(blend(.05, tube(HEADHORN), ...TEETH.map(([a, b, r]) => cone(a, b, r, .024))), [-.3, .85, 1.42], [.3, 2.16, 4.4], fine), shell, () => COL.black, head, HEAD);
-    for (const [s, n] of SIDES) {
-      const m = p => [p[0] * s, ...p.slice(1)];
-      eye(n, [.33, .96, 1.72], .125);
-      make('canthus_' + n, mesh(chain([[.24, .98, 1.98, .05], [.38, .985, 1.88, .042], [.455, .975, 1.78, .025]].map(m), .02), s > 0 ? [.1, .86, 1.66] : [-.56, .86, 1.66], s > 0 ? [.56, 1.1, 2.1] : [-.1, 1.1, 2.1], fine), shell, () => COL.deep, head, HEAD); // 複眼の途中まで横切る棒
-      const beads = [0, 1, 2, 3, 4].map(i => ell(m([.44 + i * .04, .87 + i * .006, 1.98 + i * .006]), [.032, .032, .032])), lam = [0, 1, 2].map(i => ell(m([.62 + i * .046, .92 + i * .008, 2.07 + i * .008]), [.027, .055, .13]));
-      make('antenna_shell_' + n, mesh(blend(.015, chain([[.24, .86, 1.92, .036], [.34, .86, 1.97, .032], [.43, .87, 1.98, .042]].map(m)), ...beads, cone(m([.58, .9, 1.99]), m([.72, .92, 2.0]), .03, .028), ...lam), s > 0 ? [.1, .74, 1.8] : [-.84, .74, 1.8], s > 0 ? [.84, 1.08, 2.3] : [-.1, 1.08, 2.3], Math.min(h * .45, .024)), shell, () => COL.black, k.antennae[n], Kit.mirror(FEELER, s));
-      make('palp_' + n, mesh(chain(smooth([[.14, .74, 1.9, .036], [.23, .66, 2.02, .034], [.25, .61, 2.14, .036], [.22, .6, 2.22, .026]]).map(m)), s > 0 ? [.02, .47, 1.76] : [-.38, .47, 1.76], s > 0 ? [.38, .88, 2.34] : [-.02, .88, 2.34], Math.min(h * .6, .03)), shell, () => COL.deep, head, HEAD);
-    }
+    face(fine);
 
     // 毛: 口、前胸と上翅の間、前胸の縁の下、脚の付け根、腹端
     const mouth = []; for (let i = 0; i < 260; i++) mouth.push([[(rnd() - .5) * .4, .74 + rnd() * .06, 1.85 + rnd() * .24], [(rnd() - .5) * .1, -.07 - rnd() * .08, .05 + rnd() * .08], .007]);

@@ -64,6 +64,16 @@ const BeetleKit = (() => {
     };
   };
 
+  // z で切った楕円を前後につなぐ。rows: [z, 中心の高さ, 上の半径, 下の半径, 横の半径]
+  const sliced = rows => {
+    const q = smooth(rows, 10);
+    return (x, y, z) => {
+      let i = 0; while (i < q.length - 2 && q[i + 1][0] < z) i++;
+      const a = q[i], b = q[i + 1], t = clamp((z - a[0]) / (b[0] - a[0])), [, c, up, low, u] = a.map((w, j) => w + (b[j] - w) * t), Y = y - c, v = Y > 0 ? up : low;
+      const A = Math.hypot(x / u, Y / v), B = Math.hypot(x / u / u, Y / v / v); return B < 1e-9 ? -Math.min(u, v) : A * (A - 1) / B;
+    };
+  };
+
   // ---- 距離関数からメッシュへ (surface nets) ----
   function mesh(f, lo, hi, h) {
     const n = lo.map((v, i) => Math.ceil((hi[i] - v) / h) + 1), [nx, ny, nz] = n, v = new Float32Array(nx * ny * nz).fill(9);
@@ -225,6 +235,19 @@ const BeetleKit = (() => {
 
 
     function eye(n, c, r) { const s = n === 'L' ? 1 : -1, g = new THREE.SphereGeometry(r, 28, 20); g.scale(.8, 1, 1); g.translate(c[0] * s - spec.HEAD[0], c[1] - spec.HEAD[1], c[2] - spec.HEAD[2]); add('eye_' + n, g, eyeMat, k.head); }
+    // カブトムシ亜科の顔: 複眼とその途中まで横切る棒、触角、口ひげ。[dy, dz] だけずらして置く
+    function face(fine, [dy, dz] = [0, 0]) {
+      const { HEAD, FEELER } = spec, box = (s, lo, hi) => [[s > 0 ? lo[0] : -hi[0], lo[1] + dy, lo[2] + dz], [s > 0 ? hi[0] : -lo[0], hi[1] + dy, hi[2] + dz]];
+      for (const [s, n] of SIDES) {
+        const m = p => [p[0] * s, p[1] + dy, p[2] + dz, ...p.slice(3)];
+        eye(n, [.33, .96 + dy, 1.72 + dz], .125);
+        make('canthus_' + n, mesh(chain([[.24, .98, 1.98, .05], [.38, .985, 1.88, .042], [.455, .975, 1.78, .025]].map(m), .02), ...box(s, [.1, .86, 1.66], [.56, 1.1, 2.1]), fine), shell, () => COL.deep, k.head, HEAD);
+        const beads = [0, 1, 2, 3, 4].map(i => ell(m([.44 + i * .04, .87 + i * .006, 1.98 + i * .006]), [.032, .032, .032])), lam = [0, 1, 2].map(i => ell(m([.62 + i * .046, .92 + i * .008, 2.07 + i * .008]), [.027, .055, .13]));
+        make('antenna_shell_' + n, mesh(blend(.015, chain([[.24, .86, 1.92, .036], [.34, .86, 1.97, .032], [.43, .87, 1.98, .042]].map(m)), ...beads, cone(m([.58, .9, 1.99]), m([.72, .92, 2.0]), .03, .028), ...lam), ...box(s, [.1, .74, 1.8], [.84, 1.08, 2.3]), Math.min(h * .45, .024)), shell, () => COL.black, k.antennae[n], mirror(FEELER, s));
+        make('palp_' + n, mesh(chain(smooth([[.14, .74, 1.9, .036], [.23, .66, 2.02, .034], [.25, .61, 2.14, .036], [.22, .6, 2.22, .026]].map(m))), ...box(s, [.02, .47, 1.76], [.38, .88, 2.34]), Math.min(h * .6, .03)), shell, () => COL.deep, k.head, HEAD);
+      }
+    }
+
     // 上翅: 曲面に厚みをつけた左右の殻
     function elytra(paint, mat = shell) {
       const surface = wing(spec.wing);
@@ -240,10 +263,16 @@ const BeetleKit = (() => {
       }
     }
     // 小楯板: 前翅の付け根にはさまる三角の板
-    function scutellum({ z: Z, y: Y, w: W, len, rise = .05, bend = 1, fine = .55, outline = t => 1 - t, ink = () => COL.deep, mat = shell }) { // outline: 前(0)から後ろ(1)への半幅の割合。bend: 1より小さいと、上翅の肩に沿って丸く上がる
+    function scutellum({ z: Z, y: Y, w: W, len, rise = .05, bend = 1, fine = .55, outline = t => 1 - t, ink = () => COL.deep, mat = shell, over }) { // outline: 前(0)から後ろ(1)への半幅の割合。bend: 1より小さいと、上翅の肩に沿って丸く上がる。over: 上翅の曲面からの高さ(指定すると y, rise, bend の代わりに使う)
+      let lift = t => Y + rise * clamp(t) ** bend;
+      if (over !== undefined) { // 会合線のすぐ脇の高さをたどる。上翅より前は、付け根の傾きのまま下げる
+        const f = wing(spec.wing), row = Array.from({ length: 41 }, (_, i) => f(i / 100, .12));
+        lift = t => { const z = Z - t * len; let i = 0; while (i < 39 && row[i + 1][2] > z) i++; const [, y0, z0] = row[i], [, y1, z1] = row[i + 1]; return y0 + (y1 - y0) * (z - z0) / (z1 - z0) + over - .111; };
+        Y = lift(0); rise = lift(1) - Y; bend = .5;
+      }
       make('scutellum', mesh((x, y, z) => {
         const t = (Z - z) / len, w = W * outline(clamp(t)) + .015;
-        return Math.max(Math.abs(x) - w, Math.abs(z - Z + len / 2) - len / 2 - .02, Math.abs(y - Y - .045 - rise * clamp(t) ** bend + x * x * .5) - .045) * .8 - .02;
+        return Math.max(Math.abs(x) - w, Math.abs(z - Z + len / 2) - len / 2 - .02, Math.abs(y - .045 - lift(t) + x * x * .5) - .045) * .8 - .02;
       }, [-W - .12, Y - .2, Z - len - .09], [W + .12, Y + (bend < 1 ? rise + .2 : .25), Z + .35], h * fine), mat, (x, y, z) => ink(x, clamp((Z - z) / len)), k.body);
     }
     // 脚: 腿節・脛節・符節。局所座標は +Z が先端、+Y が外側。色は (外側への高さ, 根元からの割合, 脚の種類) で決める
@@ -270,8 +299,8 @@ const BeetleKit = (() => {
         }
       }
     }
-    return { k, h, COL, shell, mix, make, hairs, rnd, eye, elytra, scutellum, legs };
+    return { k, h, COL, shell, mix, make, hairs, rnd, eye, face, elytra, scutellum, legs };
   }
-  return { clamp, step, smin, ell, cone, chain, blend, both, rbox, hornShaft, smooth, tube, mesh, mirror, SIDES, wing, grab, skeleton, studio };
+  return { clamp, step, smin, ell, cone, chain, blend, both, rbox, hornShaft, smooth, sliced, tube, mesh, mirror, SIDES, wing, grab, skeleton, studio };
 })();
 if (typeof module !== 'undefined') module.exports = BeetleKit;

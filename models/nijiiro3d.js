@@ -2,7 +2,7 @@
 // 真上の写真(大型のオス)の1pxを0.00877cmとして測った。高さと反りは、横と斜めの写真から見積もった
 const Nijiiro3D = (() => {
   const Kit = typeof module !== 'undefined' ? require('./kit.js') : BeetleKit;
-  const { clamp, step, smin, ell, cone, chain, blend, both, rbox, smooth, tube, mesh, mirror, SIDES } = Kit;
+  const { clamp, step, smin, ell, cone, chain, blend, both, rbox, smooth, sliced, tube, mesh, mirror, SIDES } = Kit;
   // 大アゴ(左)の中心線 [x, y, z, 太さ]。前へまっすぐ伸びながら、先へ向かって大きく反り上がる
   const JAWLINE = [[.36, 1.2, 2.26, .19], [.38, 1.17, 2.48, .172], [.4, 1.165, 2.89, .147], [.44, 1.31, 3.41, .138], [.47, 1.56, 3.74, .134], [.5, 1.76, 3.92, .13]];
   // 先の二又: 外へふくらんでから内へ曲がる長い枝、内側の短い枝
@@ -40,11 +40,7 @@ const Nijiiro3D = (() => {
     ],
   };
 
-  const slices = smooth(CHEST, 10), chest = (x, y, z) => { // z で切った、上下で高さの違う楕円
-    let i = 0; while (i < slices.length - 2 && slices[i + 1][0] < z) i++;
-    const a = slices[i], b = slices[i + 1], t = clamp((z - a[0]) / (b[0] - a[0])), [, up, low, u] = a.map((w, j) => w + (b[j] - w) * t), Y = y - 1.18, v = Y > 0 ? up : low;
-    const A = Math.hypot(x / u, Y / v), B = Math.hypot(x / u / u, Y / v / v); return B < 1e-9 ? -Math.min(u, v) : A * (A - 1) / B;
-  };
+  const chest = sliced(CHEST.map(([z, up, low, u]) => [z, 1.18, up, low, u]));
 
   function build(THREE, { detail = 1 } = {}) {
     const { k, h, COL, shell, mix, make, hairs, rnd, eye, elytra, scutellum, legs } = Kit.studio(THREE, spec, detail), { body, head } = k, { HEAD, FEELER, JAW } = spec;
