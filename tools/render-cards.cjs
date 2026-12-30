@@ -1,0 +1,31 @@
+// 札の絵、寸法、印刷用の画像とPDFを作る。Playwright が要る: node tools/render-cards.cjs [art] [print] [虫の名前...]
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..'), { CARDS, LIFE } = require('../cards/data.js'), { measure, FILES } = require('./measure.cjs');
+const args = process.argv.slice(2), step = s => args.includes(s) || !args.some(a => a === 'art' || a === 'print'), only = args.filter(a => a in FILES), list = CARDS.filter(c => !only.length || only.includes(c.id));
+(async () => {
+  const browser = await chromium.launch();
+  if (step('art')) {
+    if (!only.length) fs.writeFileSync(path.join(root, 'cards/sizes.js'), `// tools/render-cards.cjs がモデルから測った寸法(cm)\nconst SIZES = ${JSON.stringify(Object.fromEntries(CARDS.map(c => [c.id, measure(c.id)])), null, 2)};\nif (typeof module !== 'undefined') module.exports = SIZES;\n`);
+    const draw = async group => {
+      const page = await browser.newPage(); page.on('pageerror', e => { throw e; });
+      for (const f of ['node_modules/three/build/three.min.js', 'models/kit.js', ...group.map(c => `models/${FILES[c.id]}.js`), 'tools/card-studio.js']) await page.addScriptTag({ path: path.join(root, f) });
+      for (const c of group) {
+        const out = await page.evaluate(([c, life]) => [CardStudio.front(c, 1260, 1760, 1).toDataURL('image/jpeg', .9), CardStudio.back(c, life, 1).toDataURL('image/jpeg', .9)], [c, LIFE]);
+        out.forEach((d, i) => fs.writeFileSync(path.join(root, `cards/${c.id}${i ? '-life' : ''}.jpg`), Buffer.from(d.split(',')[1], 'base64')));
+      }
+      await page.close();
+    };
+    await Promise.all([0, 1].map(k => draw(list.filter((_, i) => i % 2 === k))));
+  }
+  if (step('print')) {
+    const page = await browser.newPage({ viewport: { width: 1300, height: 1000 }, deviceScaleFactor: 2 }); page.on('pageerror', e => { throw e; });
+    await page.goto('file://' + path.join(root, 'cards.html'), { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready);
+    fs.mkdirSync(path.join(root, 'cards/print'), { recursive: true });
+    await page.pdf({ path: path.join(root, 'cards/print/sheet-a4.pdf'), preferCSSPageSize: true, printBackground: true });
+    // 1枚ずつのPNG(300dpi)
+    await page.addStyleTag({ content: 'header,#cards,footer{display:none!important}#sheet{display:block}#sheet section{display:block}#sheet .face{width:372px;height:520px;aspect-ratio:auto;border-radius:0}' });
+    const ids = [...CARDS.map(c => c.id), 'rules'];
+    for (const [side, name] of [['f', 'front'], ['b', 'back']]) { const faces = page.locator(`#sheet .${side} .face`); for (const [i, id] of ids.entries()) await faces.nth(i).screenshot({ path: path.join(root, `cards/print/${id}-${name}.png`) }); }
+  }
+  await browser.close();
+})();

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>樹液番付カード</title>
+<meta name="claude:search" content="7匹の甲虫(カブトムシ、ノコギリクワガタ、オウゴンオニクワガタ、ゴロファ・ポルテリ、ヘラクレスオオカブト、ニジイロクワガタ、コーカサスオオカブト)のアーケード風カード。表は集中線の背景から飛び出す3Dモデル、立体文字の名前、全長や角の長さのゲージ。押すと裏返り、真上から見た実物大の姿と産地が出る。項目を選ぶと大きい順に並ぶ。あそび方のカードつき。トレーディングカード、寸法の比べっこ遊び。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:#0a0d2c radial-gradient(circle at 50% -10%,#2a3fae 0,#131a56 38rem,#0a0d2c 68rem) no-repeat;color:#fff;font:700 16px/1.6 "Zen Kaku Gothic New",sans-serif;overflow-x:clip}
+header,#cards,footer{max-width:1320px;margin:auto;padding-inline:max(20px,env(safe-area-inset-left))}
+header{padding-top:22px;display:flex;flex-wrap:wrap;gap:12px 36px;align-items:end;justify-content:space-between}
+h1{margin:0}h1 svg{display:block;width:min(430px,88vw);height:auto;overflow:visible}
+header p{margin:8px 0 0;max-width:33em}
+#tools{display:flex;flex-wrap:wrap;gap:10px 8px;align-items:center}
+#tools b{margin-right:2px}
+#tools button{font:inherit;font-weight:900;color:#2a0d00;background:linear-gradient(#ffe95c,#ffb000);border:0;border-radius:8px;min-height:44px;padding:0 15px;cursor:pointer;box-shadow:0 4px 0 #8a4100;transform:skewX(-8deg)}
+#tools button:active,#tools button[aria-pressed=true]{transform:translateY(4px) skewX(-8deg);box-shadow:none}
+#tools button[aria-pressed=true]{background:#ff3d2e;color:#fff}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,272px),1fr));gap:24px 22px;padding-block:26px 34px}
+footer{padding-bottom:40px;font-size:15px}footer p{margin:0;max-width:52em}
+button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+
+/* 札は63×88mm。文字とゲージは1単位=1mmのSVGで重ねるので、画面でも紙でも同じ絵になる */
+.card{all:unset;display:block;cursor:pointer;aspect-ratio:63/88;perspective:1200px;-webkit-tap-highlight-color:transparent;border-radius:12px}
+.card>span{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(calc(var(--ry,0deg) + var(--turn,0deg)));transition:transform .5s cubic-bezier(.3,.7,.2,1)}
+.card.near>span{transition-duration:.14s}
+.card[aria-pressed=true]>span{--turn:180deg}
+.card .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:4.2%/3%}
+.card .back{transform:rotateY(180deg)}
+.card .front::after{content:"";position:absolute;inset:0;mix-blend-mode:overlay;background:linear-gradient(115deg,#fff0 30%,#fff 46%,#ffe08a 50%,#8af0ff 55%,#fff0 70%) var(--sx,130%) 0/260% 100% no-repeat;opacity:.85;pointer-events:none}
+.face{display:block;position:relative;overflow:hidden;aspect-ratio:63/88;background:var(--deep);color:#fff;container-type:inline-size}
+.face>*{position:absolute;display:block}
+.face img,.face svg{left:0;top:0;width:100%;height:auto}
+.face svg{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900}
+.big{font-family:"Dela Gothic One","Zen Kaku Gothic New",sans-serif;font-weight:400}
+.how{inset:0;padding:33cqw 8cqw 0;font-size:5.9cqw;line-height:1.5}.how span{display:block;margin-top:2.6cqw}
+#sheet{display:none}
+@media(prefers-reduced-motion:reduce){.card>span{transition:none}.card .front::after{display:none}}
+@media print{
+@page{size:A4;margin:0}
+body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+header,#cards,footer{display:none!important}
+#sheet{display:block}
+#sheet section{width:210mm;height:296mm;padding:13mm 7.5mm;display:grid;grid-template-columns:repeat(3,63mm);grid-auto-rows:88mm;gap:3mm;break-after:page;overflow:hidden}
+#sheet section:last-child{break-after:auto}
+#sheet section.b{direction:rtl}#sheet .face{direction:ltr}
+}
+</style></head><body>
+<header><div><h1 id="logo" aria-label="樹液番付カード"></h1><p>本物の虫の寸法で勝負するカード。押すと裏返り、真上から見た姿が出ます。63×88mmで印刷すると、裏の虫は実物大です。</p></div>
+<div id="tools"><b id="by">大きい順</b><button id="flip">全部裏返す</button></div></header>
+<main id="cards"></main>
+<footer><p>寸法は3Dモデルから測った、代表的な大きさのオスの値です。同じ種でも個体で大きく変わります。全長は角か大アゴの先から腹の端までの前後の長さ、角・アゴは目から先端まで、前脚は付け根から爪まで、高さは立った時の床から一番高い所まで。</p></footer>
+<div id="sheet" aria-hidden="true"></div>
+<script src="cards/data.js"></script>
+<script src="cards/sizes.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id), full = c => c.name.join(''); let uid = 0;
+  // 立体文字: 影を重ねて厚みを出し、濃いふち、白いふち、上下2色の面の順に重ねる
+  const letters = (text, x, y, size, { tint, deep }, { width, anchor = 'start', tilt = -5, thick = .13 } = {}) => {
+    const id = `g${uid++}`, at = `x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}"${width ? ` textLength="${width}" lengthAdjust="spacingAndGlyphs"` : ''}`, t = extra => `<text ${at} ${extra}>${text}</text>`;
+    const block = [4, 3, 2, 1].map(i => t(`transform="translate(${i * size * thick * .16} ${i * size * thick * .25})" fill="${deep}" stroke="${deep}" stroke-width="${size * .27}"`)).join('');
+    return `<g class="big" stroke-linejoin="round" transform="rotate(${tilt} ${x} ${y}) translate(${x} ${y}) skewX(-9) translate(${-x} ${-y})"><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y - size * .84}" y2="${y + size * .1}"><stop offset="0" stop-color="#fff"/><stop offset=".48" stop-color="${tint[0]}"/><stop offset=".5" stop-color="${tint[1]}"/><stop offset="1" stop-color="${tint[0]}"/></linearGradient>${block}${t(`fill="#fff" stroke="#fff" stroke-width="${size * .13}"`)}${t(`fill="url(#${id})" stroke="${deep}" stroke-width="${size * .025}"`)}</g>`;
+  };
+  // ゲージ: 1目盛り = 1cm。4本とも同じ縮尺
+  const CELLS = 14, gauge = (c, on) => ITEMS.map(([k, n], i) => {
+    const v = SIZES[c.id][k], y = 71 + i * 4.2, x0 = 15.5, w = 2.28;
+    const cells = Array.from({ length: CELLS }, (_, j) => { const part = Math.max(0, Math.min(1, v - j)), x = x0 + j * w; return `<rect x="${x}" y="${y - 2.7}" width="${w - .4}" height="2.7" fill="#000" fill-opacity=".5"/>${part ? `<rect x="${x}" y="${y - 2.7}" width="${(w - .4) * part}" height="2.7" fill="${c.tint[1]}"/><rect x="${x}" y="${y - 2.7}" width="${(w - .4) * part}" height="1" fill="#fff" fill-opacity=".55"/>` : ''}`; }).join('');
+    return `<g data-k="${k}">${`<path class="hit" d="M3.6 ${y + .75}l1-4.2h54.3l-1 4.2z" fill="#fff" fill-opacity="${k === on ? .3 : 0}"/>`}<text x="4.9" y="${y - .25}" font-size="2.4" fill="#fff">${n}</text><g transform="translate(0 ${y}) skewX(-12) translate(0 ${-y})">${cells}</g><text class="big" x="58" y="${y}" font-size="3.7" text-anchor="end" fill="#fff">${v.toFixed(1)}</text></g>`;
+  }).join('');
+  const svg = (h, s) => `<svg viewBox="0 0 63 ${h}" aria-hidden="true">${s}</svg>`, look = c => `style="--deep:${c.deep}"`;
+  const title = c => c.name.length === 1 ? letters(c.name[0], 4.5, 63.6, 10.6, c, { width: 52 }) : letters(c.name[0], 4.5, 57.8, c.name[0].length > 5 ? 8 : 9, c, { width: 45 }) + letters(c.name[1], 59, 62.6, 6.8, c, { anchor: 'end' });
+  const front = (c, on) => `<span class="face front" ${look(c)}><img src="cards/${c.id}.jpg" alt="">${svg(88, `<path d="M3 67.2h57v13.2l-4 4.2H3z" fill="${c.deep}" fill-opacity=".78"/>${gauge(c, on)}${title(c)}`)}</span>`;
+  const ticks = Array.from({ length: LIFE.h + 1 }, (_, i) => `<path d="M0 ${i}h${i % 10 ? i % 5 ? 1.6 : 2.6 : 4}" stroke="#fff" stroke-width=".28"/>${i % 10 || !i || i > 70 ? '' : `<text x="4.6" y="${i + 1}">${i / 10}</text>`}`).join('');
+  const wrap = (s, n) => { const a = []; for (let i = 0; i < s.length;) { let e = i + n; while (e < s.length && '、。'.includes(s[e])) e++; a.push(s.slice(i, e)); i = e; } return a; };
+  const back = c => `<span class="face back" ${look(c)}><img src="cards/${c.id}-life.jpg" alt="">${svg(88, `<g font-size="2.7" fill="#fff" stroke="${c.deep}" stroke-width=".9" paint-order="stroke" stroke-linejoin="round">${ticks}<text x="4.6" y="4.2">実物大 cm</text><text x="60.6" y="4.2" text-anchor="end" font-style="italic" font-size="2.5">${c.latin}</text></g><path d="M0 75.4L63 73.6V88H0z" fill="${c.deep}"/><path d="M0 75.4L63 73.6" stroke="${c.tint[1]}" stroke-width=".7"/><text class="big" x="3" y="79.8" font-size="${Math.min(3.7, 31 / full(c).length)}" fill="${c.tint[0]}">${full(c)}</text><text x="60.4" y="79.6" font-size="2.3" text-anchor="end" fill="#fff">${c.from}</text>${wrap(c.fact, 22).map((l, i) => `<text x="3" y="${83 + i * 3.1}" font-size="2.55" fill="#fff">${l}</text>`).join('')}`)}</span>`;
+
+  const red = { deep: '#4a0208', tint: ['#fff3a0', '#ffb000'] }, rays = Array.from({ length: 18 }, (_, i) => { const p = d => { const a = (i * 20 + d) * Math.PI / 180; return `${31.5 + Math.cos(a) * 70} ${44 + Math.sin(a) * 70}`; }; return `<path d="M31.5 44L${p(0)}L${p(10)}z" fill="#ff7a1a"/>`; }).join(''), bed = `<path d="M0 0h63v88H0z" fill="#d9161b"/>${rays}`;
+  const how = ['2人で3枚ずつ持ち、見せないように1枚選んで伏せる。', '親が「全長」などの項目と、「大きい方」か「小さい方」を言う。', '同時に開き、勝った人が両方のカードを取って次の親になる。同じ値なら親の勝ち。', '3回でカードの多い人の勝ち。'];
+  const rules = () => `<span class="face front" ${look(red)}>${svg(88, `${bed}<path d="M3 18.5L60 15.5V85H3z" fill="#4a0208" fill-opacity=".9"/>${letters('あそび方', 5, 15.4, 10, red, { width: 42 })}`)}<span class="how">${how.map(t => `<span>${t}</span>`).join('')}</span></span>`;
+  const logoBack = () => `<span class="face back" ${look(red)}>${svg(88, bed + letters('樹液', 5, 36, 21, red, { width: 40 }) + letters('番付', 58, 58, 21, red, { anchor: 'end', width: 40 }) + letters('カード', 58, 70, 8, red, { anchor: 'end' }))}</span>`;
+  $('logo').innerHTML = `<svg viewBox="0 0 108 24" aria-hidden="true">${letters('樹液番付', 3, 20.5, 16.5, red, { tilt: -3 })}${letters('カード', 73, 17, 10.5, red, { tilt: -3 })}</svg>`;
+
+  const say = c => `${full(c)}。${ITEMS.map(([k, n]) => `${n}${SIZES[c.id][k].toFixed(1)}センチ`).join('、')}。${c.from}。${c.fact}`, tag = (id, label, a, b) => `<button class="card" data-id="${id}" aria-pressed="false" aria-label="${label}"><span>${a}${b}</span></button>`;
+  $('cards').innerHTML = CARDS.map(c => tag(c.id, say(c), front(c), back(c))).join('') + tag('rules', 'あそび方。' + how.join(''), rules(), logoBack());
+  $('sheet').innerHTML = `<section class="f">${CARDS.map(c => front(c)).join('')}${rules()}</section><section class="b">${CARDS.map(back).join('')}${logoBack()}</section>`;
+
+  const turn = (b, v) => b.setAttribute('aria-pressed', v), all = () => [...$('cards').children], turned = () => all().every(o => o.getAttribute('aria-pressed') === 'true'), label = () => { $('flip').textContent = turned() ? '全部表にする' : '全部裏返す'; };
+  $('cards').onclick = e => { const b = e.target.closest('.card'); if (b) { b.classList.remove('near'); turn(b, b.getAttribute('aria-pressed') !== 'true'); label(); } };
+  $('flip').onclick = () => { const v = !turned(); all().forEach(b => turn(b, v)); label(); };
+  // 項目を押すと、大きい順に並べ替える。もう一度押すと元の順
+  let on = ''; const last = all().at(-1);
+  $('by').after(...ITEMS.map(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.dataset.k = k; turn(b, false); return b; }));
+  $('tools').onclick = e => {
+    const k = e.target.dataset?.k; if (!k) return; on = on === k ? '' : k;
+    $('tools').querySelectorAll('[data-k]').forEach(b => turn(b, b.dataset.k === on));
+    $('cards').append(...(on ? [...CARDS].sort((a, b) => SIZES[b.id][on] - SIZES[a.id][on]) : CARDS).map(c => all().find(b => b.dataset.id === c.id)), last);
+    $('cards').querySelectorAll('g[data-k]').forEach(s => s.querySelector('.hit').setAttribute('fill-opacity', s.dataset.k === on ? .3 : 0));
+  };
+  // マウスを重ねると札が傾き、表面の光が動く
+  if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
+    const set = (b, x, y) => { b.style.setProperty('--ry', `${(x - .5) * 22}deg`); b.style.setProperty('--rx', `${(.5 - y) * 16}deg`); b.style.setProperty('--sx', `${120 - x * 140}%`); };
+    $('cards').addEventListener('pointermove', e => { const b = e.target.closest('.card'); if (!b) return; const r = b.getBoundingClientRect(); b.classList.add('near'); set(b, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
+    all().forEach(b => b.addEventListener('pointerleave', () => { b.classList.remove('near'); ['--rx', '--ry', '--sx'].forEach(p => b.style.removeProperty(p)); }));
+  }
+}
+</script></body></html>

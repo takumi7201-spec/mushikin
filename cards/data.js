@@ -1,0 +1,14 @@
+// 樹液番付カードの内容。寸法は sizes.js(tools/render-cards.cjs がモデルから測って書き出す)
+// name: 名前の行  glow/main/deep: 背景の中心・中間・外側の色  tint: 名前の字の上半分と下半分の色  metal: 枠の色  rim: 虫の縁に当てる光
+const CARDS = [
+  { id: 'kabuto', seed: 11, name: ['カブトムシ'], latin: 'Trypoxylus dichotomus', glow: '#fff0a0', main: '#ff6a1a', deep: '#7a0a10', tint: ['#ffe95c', '#ff9d00'], metal: ['#ffd24a', '#a34a00'], rim: '#ffd9a0', from: '日本、台湾、中国、朝鮮半島など', fact: '頭の角は先が二度枝分かれする。相手の下へ差し入れ、はね上げる。', art: { t: .5, az: .5, pol: 1.4, near: 1.75, roll: .16, rect: [.1, .045, 1.04, .575] } },
+  { id: 'noko', seed: 24, name: ['ノコギリ', 'クワガタ'], latin: 'Prosopocoilus inclinatus', glow: '#e2fff0', main: '#12c39a', deep: '#00343f', tint: ['#eafff2', '#27e0a4'], metal: ['#a8ffe2', '#04705f'], rim: '#c8fff0', from: '日本、朝鮮半島など', fact: '大きなオスほど、大アゴが長く、強く曲がる。', art: { t: .36, az: .3, pol: 1.2, near: 1, roll: .2, rect: [.05, .05, 1.0, .545] } },
+  { id: 'ougon', seed: 37, name: ['オウゴンオニ', 'クワガタ'], latin: 'Allotopus rosenbergi', glow: '#b8f1ff', main: '#1a6ff0', deep: '#06124f', tint: ['#fff6b8', '#f2b200'], metal: ['#ffe27a', '#8a5a00'], rim: '#cfeaff', from: 'インドネシア(ジャワ島)', fact: '体も脚も金属のような黄金色。大アゴの先は二又に分かれる。', art: { t: .5, az: .5, pol: 1.4, near: 1.1, roll: .2, rect: [.05, .05, 1.1, .565] } },
+  { id: 'golofa', seed: 41, name: ['ゴロファ・', 'ポルテリ'], latin: 'Golofa porteri', glow: '#fbffb0', main: '#62c61e', deep: '#073d1c', tint: ['#fdffa8', '#a4e81c'], metal: ['#e6ff8a', '#2f7a10'], rim: '#f6ffc0', from: 'コロンビアなど南米北部', fact: '長い前脚で相手の脚を払い、すぐに角ではね上げる。', art: { t: .5, az: .75, pol: 1.4, near: 1.05, roll: .2, rect: [.1, .045, 1.04, .575] } },
+  { id: 'hercules', seed: 58, name: ['ヘラクレス', 'オオカブト'], latin: 'Dynastes hercules', glow: '#fffbd0', main: '#f5b80a', deep: '#5e2600', tint: ['#ffffff', '#ffd21c'], metal: ['#fff0a0', '#9a6200'], rim: '#fff4d0', from: '中南米、カリブの島々', fact: '2本の角で相手をはさみ、体を起こして2〜8秒も持ち上げる。', art: { t: .37, az: .3, pol: 1.24, near: 1, roll: .24, rect: [.03, .045, 1.08, .57] } },
+  { id: 'niji', seed: 63, rainbow: true, name: ['ニジイロ', 'クワガタ'], latin: 'Phalacrognathus muelleri', glow: '#ffffff', main: '#35b8ff', deep: '#24104f', tint: ['#ffffff', '#ff7ad0'], metal: ['#ffd0f4', '#3a78d8'], rim: '#ffffff', from: 'オーストラリア北東部など', fact: 'オーストラリア最大のクワガタ。見る角度で色が変わる。', art: { t: .5, az: .62, pol: 1.3, near: 1.1, roll: .2, rect: [.08, .045, 1.08, .575] } },
+  { id: 'caucasus', seed: 75, name: ['コーカサス', 'オオカブト'], latin: 'Chalcosoma chiron', glow: '#ffe3ea', main: '#f0245a', deep: '#3d0322', tint: ['#ffffff', '#ff8fa8'], metal: ['#ffc4d0', '#8a0f38'], rim: '#ffe0e8', from: 'マレー半島、ジャワなど', fact: '長い3本の角と、短い1本の角。頭の角の小さな歯が目印。', art: { t: .5, az: .5, pol: 1.45, near: 1, roll: .2, rect: [.18, .04, .86, .6] } },
+];
+const ITEMS = [['length', '全長'], ['weapon', '角・アゴ'], ['leg', '前脚'], ['height', '高さ']];
+const LIFE = { w: 63, h: 75, px: 20, top: 3 }; // 裏の実物大の窓(mm)、1mmの画素数、はみ出す虫の上の余白(mm)
+if (typeof module !== 'undefined') module.exports = { CARDS, ITEMS, LIFE };

@@ -1,0 +1,46 @@
+// tools/render-cards.cjs がモデルから測った寸法(cm)
+const SIZES = {
+  "kabuto": {
+    "length": 7.3,
+    "weapon": 3.4,
+    "leg": 3.6,
+    "height": 3.5
+  },
+  "noko": {
+    "length": 6.2,
+    "weapon": 2.3,
+    "leg": 3.3,
+    "height": 1.6
+  },
+  "ougon": {
+    "length": 7,
+    "weapon": 2.2,
+    "leg": 3.1,
+    "height": 1.9
+  },
+  "golofa": {
+    "length": 6.3,
+    "weapon": 3,
+    "leg": 6.1,
+    "height": 3.9
+  },
+  "hercules": {
+    "length": 13.5,
+    "weapon": 6.6,
+    "leg": 6.1,
+    "height": 4.4
+  },
+  "niji": {
+    "length": 7,
+    "weapon": 2.5,
+    "leg": 3.2,
+    "height": 2.4
+  },
+  "caucasus": {
+    "length": 10.7,
+    "weapon": 4.7,
+    "leg": 6.5,
+    "height": 4.6
+  }
+};
+if (typeof module !== 'undefined') module.exports = SIZES;
