@@ -289,6 +289,7 @@ const BeetleKit = (() => {
     }
     // 脚: 腿節・脛節・符節。局所座標は +Z が先端、+Y が外側。色は (外側への高さ, 根元からの割合, 脚の種類) で決める
     // L.shin: 脛節の太さ4点。spec.tarsus か L.tarsus: 符節の節目の位置(符節の長さに対する割合)
+    // L.curve: 脛節の外側への反り(cm)
     // L.arch, L.bow: 符節の弓なりの高さと、外へのふくらみ。L.claw: 爪の長さ(cm)
     function legs({ femur: femurInk = (y, t) => mix(COL.red, COL.deep, .35 + t * .6), tibia: tibiaInk = (y, t) => mix(COL.deep, COL.black, t + y), thigh = shell } = {}) { // thigh: 腿節の材質
       const thin = (f, kx) => (x, y, z) => f(x / kx, y, z) * kx, q = spec.legSize || 1;
@@ -296,9 +297,9 @@ const BeetleKit = (() => {
         const pair = k.rig.filter(l => l.id === L.id), { l1, l2, l3 } = pair[0], cell = h * .78, one = L.id === 'fore', [w0, w1, w2, w3] = L.shin || [.1, .095, .135, .15];
         const femur = mesh(thin(blend(.08, chain(smooth([[0, 0, -.12, .15 * q], [0, 0, l1 * .25, .21 * q], [0, .01, l1 * .6, .215 * q], [0, 0, l1, .125 * q]])), ell([0, 0, -.02], [.26 * q, .22 * q, .24 * q])), .78), [-.3, -.35, -.4], [.3, .35, l1 + .25], cell);
         const crown = L.crown ? [-1, 0, 1].map(i => cone([i * .09, .08, l2 * .96], [i * .15, .17, l2 + .13], .05, .012)) : [];
-        const tibia = mesh(blend(.05, thin(chain(smooth([[0, 0, 0, w0 * q], [0, 0, l2 * .3, w1 * q], [0, .015, l2 * .7, w2 * q], [0, .02, l2 * .97, w3 * q]])), .8),
+        const shin = blend(.05, thin(chain(smooth([[0, 0, 0, w0 * q], [0, 0, l2 * .3, w1 * q], [0, .015, l2 * .7, w2 * q], [0, .02, l2 * .97, w3 * q]])), .8),
           ...L.spikes.map(([t, n, b = .075]) => cone([0, .06 * q, l2 * (t - .05)], [0, .1 * q + n, l2 * t + .07], b, .015)), ...crown,
-          ...[-1, 1].slice(one ? 1 : 0).map(i => cone([i * .06, -.09 * q, l2 * .97], [i * .1, -.16, l2 + .2], .035, .01))), [-.26, -.32, -.18], [.26, .5, l2 + .32], cell * .9 * q);
+          ...[-1, 1].slice(one ? 1 : 0).map(i => cone([i * .06, -.09 * q, l2 * .97], [i * .1, -.16, l2 + .2], .035, .01))), tibia = mesh(L.curve ? (x, y, z) => shin(x, y - L.curve * Math.sin(Math.PI * clamp(z / l2)), z) : shin, [-.26, -.32, -.18], [.26, .5 + (L.curve || 0), l2 + .32], cell * .9 * q);
         const seg = l3 * .72 / 5, cut = L.tarsus || spec.tarsus, at = i => cut ? l3 * cut[i] : i * seg, up = z => L.arch ? L.arch * Math.sin(Math.PI * Math.min(1, z / l3)) : 0, tip = f => L.claw ? l3 - L.claw * (1.01 - f) / .24 : l3 * f, bits = [];
         for (let i = 0; i < 5; i++) bits.push(cone([0, up(at(i)), at(i) + .02], [0, up(at(i + 1)), at(i + 1) - .015 + (i === 4 ? .06 : 0)], .032, i === 4 ? .055 : .052), ...(i < 4 ? [-1, 1].map(s => cone([s * .02, up(at(i + 1)) - .02, at(i + 1) - .04], [s * .05, up(at(i + 1)) - .06, at(i + 1) + .03], .024, .016)) : []));
         const claws = [-1, 1].map(s => chain(smooth([[s * .02, up(tip(.77)) + .01, tip(.77), .034], [s * .1, up(tip(.88)) + .03, tip(.88), .031], [s * .14, up(tip(.98)) - .02, tip(.98), .026], [s * .135, up(tip(1.01)) - .06, tip(1.01), .018]]), .01));

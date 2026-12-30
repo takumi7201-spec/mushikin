@@ -9,7 +9,7 @@ const Waza = (() => {
   // tone: 光の色 [中心, まわり](書かなければカードの色)
   // cam: az el dist: 見る点を中心にした方向と距離(az=-π/2 で真横)  lx ly lz: 見る点  fa fd: 攻め手・相手を追う割合
   // fx: [時刻, 演出の種類, 設定]。at は 'A' 'D' か座標。until があるものは続く時間  stop: [時刻, 止める秒数]
-  const START = { A: { x: 0, y: 1, z: -8, yaw: 0, pitch: 0, roll: 0, lift: 0, walk: 0, air: 0, curl: 0, wings: 0, vis: 1 }, D: { x: 0, y: 1, z: 3.6, yaw: P, pitch: 0, roll: 0, lift: 0, walk: 0, air: 0, curl: 0, wings: 0, vis: 1, hold: 0, gx: 0, gy: .9, gz: .9, gyaw: P, gpitch: 0, groll: 0, spin: 0 }, cam: { az: -P / 2, el: .16, dist: 21, lx: 0, ly: 2.6, lz: 0, fa: 0, fd: 0, fov: 38, roll: 0 } };
+  const START = { A: { x: 0, y: 1, z: -8, yaw: 0, pitch: 0, roll: 0, lift: 0, walk: 0, air: 0, curl: 0, wings: 0, vis: 1, size: 1, flat: 1 }, D: { x: 0, y: 1, z: 3.6, yaw: P, pitch: 0, roll: 0, lift: 0, walk: 0, air: 0, curl: 0, wings: 0, vis: 1, size: 1, flat: 1, hold: 0, gx: 0, gy: .9, gz: .9, gyaw: P, gpitch: 0, groll: 0, spin: 0 }, cam: { az: -P / 2, el: .16, dist: 21, lx: 0, ly: 2.6, lz: 0, fa: 0, fd: 0, fov: 38, roll: 0 } };
   const rush = (t = .4, z = -1.2) => [[0, { walk: 1 }], [t, { z, walk: 0, lift: .34 }, 'in']]; // 突進して組み付く
   const down = (t, z, x = 0) => [t, { x, y: 1.25, z, roll: P, pitch: 0, yaw: P * .8, air: .55 }, 'in'];       // あお向けに落ちる
   const LIST = [
@@ -108,6 +108,18 @@ const Waza = (() => {
       D: [[.42, { y: 1, pitch: 0, air: 0 }], [1.25, { y: 19, z: 3.6, pitch: -P * 2, air: 1 }, 'out3'], [2.45, { y: 19.6, pitch: -P * 2.3 }, 'lin'], [2.62, { y: 20.6 }, 'out'], [3.35, { y: 1.25, z: 6, pitch: -P * 5, yaw: P, air: .55 }, 'in']],
       cam: [[0, { dist: 19 }], [.42, { dist: 16, ly: 2.6 }], [1.05, { fd: .5, ly: 3.4, lz: 0, dist: 35, az: -2.1, el: -.06 }], [1.6, { az: -2.86, el: -.17, dist: 47, ly: 6 }], [2.4, { az: -3.0, dist: 43 }], [2.52, { dist: 50 }], [2.9, { dist: 50, fd: .5 }], [3.35, { fd: 0, ly: 4, lz: 2.4, dist: 27, el: .13, az: -2.3 }], [4.7, { az: -1.5, dist: 22, ly: 2.6, lz: 1 }]],
       fx: [[.42, 'hit', { at: 'D', size: 1.2 }], [.42, 'trail', { who: 'D', until: 1.25, width: 1.5 }], [.7, 'night', { until: 4.3 }], [.9, 'halfmoon', { until: 4.2, snap: 2.45 }], [1.15, 'aura', { who: 'A', until: 2.5, r: 3 }], [1.2, 'shears', { until: 3.05, snap: 2.45 }], [2.0, 'lines', { until: 2.45, amount: .7 }], [2.45, 'slash', { at: 'D', turn: -.3, size: 3.4 }], [2.45, 'hit', { at: 'D', size: 2.8 }], [3.35, 'slam', { at: 'D', size: 1.8 }], [3.4, 'dust', { at: 'D' }]], stop: [[.43, .12], [2.46, .3], [3.36, .1]] },
+
+    { id: 'otedama', bug: 'elephas', kind: 'throw', name: '角お手玉', kana: 'つのおてだま', base: '空中コンボ', text: '長い角で、相手をぽんぽんと続けてはね上げる。だんだん高くなり、最後は空中の頭突きで落とす。', end: 4.2,
+      A: [...rush(.4, -1.2), [.52, { lift: .5, y: 1.2, pitch: -.12 }, 'out'], [.85, { lift: .08, y: 1, pitch: .06 }], [1.0, { lift: .16 }], [1.12, { lift: .5, y: 1.7, pitch: -.22 }, 'out'], [1.5, { lift: .06, y: 1, pitch: .08 }], [1.78, { lift: .16 }], [1.92, { lift: .5, y: 2.6, pitch: -.36 }, 'out'], [2.25, { lift: .1, y: 1, pitch: .1 }], [2.36, { y: .92 }], [2.8, { y: 11.4, z: -.6, pitch: -.5, lift: .08, air: .8, wings: 1 }, 'out'], [2.92, { pitch: .7, lift: .4, y: 11.8 }, 'in'], [3.12, { pitch: .8 }], [3.62, { y: 1, z: -1.2, pitch: 0, air: 0, wings: 0 }, 'in'], [4.0, { lift: .5 }]],
+      D: [[.42, {}], [.72, { y: 6, pitch: -P, air: 1 }, 'out'], [1.02, { y: 3.1, pitch: -P * 2 }, 'in'], [1.42, { y: 9.6, pitch: -P * 3 }, 'out'], [1.8, { y: 3.3, pitch: -P * 4 }, 'in'], [2.38, { y: 15.4, pitch: -P * 6 }, 'out'], [2.88, { y: 12.4, z: 4, pitch: -P * 7 }, 'in'], down(3.2, 8.6)],
+      cam: [[0, {}], [.7, { dist: 19, ly: 3.4 }], [1.4, { dist: 25, ly: 5.4, az: -1.76 }], [1.8, { dist: 24, ly: 4.4 }], [2.4, { dist: 31, ly: 8.6, el: .02, az: -1.9 }], [2.9, { dist: 23, ly: 10.6, lz: 1.5 }], [3.2, { dist: 28, ly: 5.4, lz: 3.4, el: .14, az: -1.6 }], [4.1, { az: -1.3, ly: 2.6, dist: 22 }]],
+      fx: [[.42, 'hit', { at: 'D', size: .7 }], [.42, 'trail', { who: 'D', until: 3.2, width: 1.2 }], [1.02, 'hit', { at: 'D', size: 1 }], [1.8, 'hit', { at: 'D', size: 1.4 }], [1.82, 'dust', { at: 'A' }], [2.38, 'dust', { at: 'A', size: 1 }], [2.6, 'lines', { until: 3.2, amount: .8 }], [2.88, 'hit', { at: 'D', size: 2 }], [3.2, 'slam', { at: 'D', size: 1.4 }], [3.24, 'dust', { at: 'D' }], [3.62, 'dust', { at: 'A' }]], stop: [[.43, .06], [1.03, .08], [1.81, .1], [2.89, .22], [3.21, .12]] },
+
+    { id: 'taizan', tone: ['#fff3cc', '#f2a22c'], bug: 'elephas', kind: 'super', name: '泰山落とし', kana: 'たいざんおとし', base: '巨大化と、ボディプレス', text: '山のように大きくなって空へ跳び、全身で押しつぶす。ぺちゃんこの相手は、紙のように舞う。', end: 5.9,
+      A: [...rush(.35, -1.2), [.5, { lift: .5, y: 1.1, pitch: -.1 }, 'out'], [.8, { z: -3, lift: .1, y: 1, pitch: 0 }], [1.0, { size: 1.8, y: 1.8, z: -3.8 }, 'back'], [1.18, { lift: .2 }], [1.36, { size: 2.6, y: 2.6, z: -4.8 }, 'back'], [1.5, {}], [1.72, { size: 3.4, y: 3.4, z: -5.5, lift: .5 }, 'back'], [2.1, { lift: .12, pitch: .03, flat: .86 }], [2.62, { y: 48, z: 7.4, flat: 1, pitch: -.3, air: 1 }, 'out'], [2.86, { pitch: .05 }], [3.2, { y: 2.3, z: 8.2, pitch: 0, lift: .3 }, 'in'], [3.28, { flat: .66 }, 'out'], [3.62, { flat: 1 }, 'back'], [3.9, { lift: .5 }], [4.35, { y: 15, z: 1.5, size: 2 }, 'out'], [4.8, { y: 1, z: -2.6, size: 1, air: 0, lift: .1 }, 'in'], [5.3, { lift: .5 }]],
+      D: [[.38, {}], [.62, { z: 8.6, pitch: -.24 }, 'out'], [1.0, { z: 8, pitch: 0 }], [1.6, { lift: .2 }], [1.8, { pitch: -.2 }], [2.5, { pitch: -.34, x: .1 }], [2.56, { x: -.1 }], [2.62, { x: .1 }], [2.68, { x: -.1 }], [2.74, { x: .1 }], [2.8, { x: -.1 }], [2.86, { x: .1 }], [2.92, { x: 0 }], [3.16, { pitch: 0 }], [3.22, { flat: .07, lift: 0 }, 'in'], [4.35, {}], [4.66, { y: 6.6, pitch: .3, roll: -.85, x: .8 }, 'out'], [4.9, { y: 5.8, pitch: -.2, roll: .3, x: -1.2 }], [5.16, { y: 4.6, pitch: .2, roll: -.8, x: .6 }], [5.3, { flat: 1.3, air: 1 }, 'back'], [5.4, { flat: 1 }], down(5.62, 7.6)],
+      cam: [[0, { dist: 19 }], [.4, { dist: 16, ly: 2.6 }], [.8, { az: -1.2, dist: 24, ly: 3, lz: 1.6, el: .08 }], [1.72, { az: -.52, dist: 28, ly: 6.2, lz: -1, el: -.12, fov: 50 }], [2.12, { az: -.46, dist: 27, ly: 6.6 }], [2.34, { ly: 11, el: -.2 }], [2.62, { az: -1.1, dist: 25, ly: 2, lz: 7.6, el: .5, fov: 38 }], [3.05, { dist: 24, el: .56 }], [3.24, { az: -1.4, dist: 47, ly: 5.4, lz: 6, el: .1 }], [3.9, { az: -1.3, dist: 42, el: .16 }], [4.35, { dist: 29, ly: 4, lz: 5.4, el: .36 }], [5.2, { dist: 26, ly: 3.8, lz: 5, el: .26 }], [5.8, { dist: 23, ly: 2.8, az: -1.6, el: .18 }]],
+      fx: [[.38, 'hit', { at: 'D', size: 1.2 }], [.4, 'dust', { at: 'D' }], [.86, 'grow', { at: 'A', size: 1 }], [1.22, 'grow', { at: 'A', size: 1.5 }], [1.56, 'grow', { at: 'A', size: 2.1 }], [.8, 'aura', { who: 'A', until: 2.2, r: 5 }], [2.14, 'dust', { at: 'A', size: 2.4, n: 26 }], [2.14, 'lines', { until: 2.5, amount: .5 }], [2.4, 'umbra', { at: 'D', until: 3.5, r: 13, snap: 3.18 }], [2.95, 'lines', { until: 3.2, amount: .9 }], [3.2, 'slam', { at: 'D', size: 2.6 }], [3.2, 'grow', { at: 'D', size: 3.2 }], [4.35, 'dust', { at: 'D', size: .8 }], [5.26, 'hit', { at: 'D', size: .7 }], [5.62, 'dust', { at: 'D' }]].sort((a, b) => a[0] - b[0]), stop: [[.39, .12], [3.21, .36]] },
   ];
   // 超必殺技は、本編(0秒)の前に名乗りの場面が入る: 走り込む → 踏ん張って止まる → 武器を振り上げて見得を切る
   const CUT = { len: 2, skid: -1.08, pose: -.82, z: START.A.z }, INTRO = [[-CUT.len, { z: CUT.z - 11.2, walk: 1 }], [CUT.skid, { z: CUT.z - 1.3 }, 'lin'], [CUT.skid + .02, { lift: 0, pitch: 0 }], [CUT.pose, { z: CUT.z, walk: 0, lift: .16, pitch: .07 }, 'out'], [CUT.pose + .2, { lift: .5, pitch: 0 }, 'out3'], [-.01, { lift: .53 }], [0, { lift: 0 }]];
@@ -140,7 +152,7 @@ const Waza = (() => {
       fx: [[.42, 'hit', { at: 'D', size: 1.8 }], [.44, 'dust', { at: 'D' }], [.7, 'dust', { at: 'D', size: .8 }], [1.0, 'dust', { at: 'D', size: .8 }], [.42, 'lines', { until: 1.2, amount: .7 }], [2.15, 'dust', { at: 'D' }]], stop: [[.43, .2]] },
   ];
   for (const w of BASE) { w.kind = 'base'; w.cut = 0; }
-  const CRASH = { gachirin: 1.45, tenrai: 3.05, uzushio: 3.12, marunoko: 3.15, kinkui: 2, ryusei: 2.1, kusanagi: 1.86, senju: 2.2, dandangai: 2.95, hoshikudaki: 4.3, nijibashi: 1.95, nanairo: 3.5, mitsumata: 2.9, kazan: 2.5, wakatake: 1.85, tsukitachi: 2.45 }; // 技の決まる瞬間。対戦では、ここで体力が減る
+  const CRASH = { gachirin: 1.45, tenrai: 3.05, uzushio: 3.12, marunoko: 3.15, kinkui: 2, ryusei: 2.1, kusanagi: 1.86, senju: 2.2, dandangai: 2.95, hoshikudaki: 4.3, nijibashi: 1.95, nanairo: 3.5, mitsumata: 2.9, kazan: 2.5, wakatake: 1.85, tsukitachi: 2.45, otedama: 3.2, taizan: 3.2 }; // 技の決まる瞬間。対戦では、ここで体力が減る
   for (const w of LIST) { w.cut = w.kind === 'super' ? CUT.len : 0; w.crash = CRASH[w.id]; }
 
   // ---- 振り付けの読み取り ----
@@ -150,7 +162,7 @@ const Waza = (() => {
   // 1匹分。胴の中心で回せるように包み、脚のばたつき・上翅・後翅を足す
   function fighter(THREE, model) {
     const g = new THREE.Group(), C = [0, 1, -.6], { root, body, head, elytra, rig } = model; g.add(root); root.scale.setScalar(1); root.position.set(-C[0], -C[1], -C[2]); g.rotation.order = 'YXZ';
-    const tip = new THREE.Vector3(), v = new THREE.Vector3(); let far = 0; model.pose('rest', 0); g.updateMatrixWorld(true);
+    const tip = new THREE.Vector3(), v = new THREE.Vector3(); let far = 0, thin = false; model.pose('rest', 0); g.updateMatrixWorld(true);
     const weapon = head.children.some(o => o.name === 'cephalic_horn') ? /^cephalic_horn/ : model.jaws.L ? /^mandible/ : /^head_shell/;
     head.traverse(o => { if (!o.isMesh || !weapon.test(o.name)) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { head.worldToLocal(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld)); if (v.length() > far) { far = v.length(); tip.copy(v); } } });
     tip.x = 0; const grip = tip.clone().multiplyScalar(.74), wings = {}, e = new THREE.Euler(), q = new THREE.Quaternion();
@@ -161,6 +173,8 @@ const Waza = (() => {
       model.pose('lift', Math.min(.999, Math.max(0, s.lift)), s.walk > 0 && { p: run / model.stride, k: EASE.io(Math.min(1, s.walk * 4)) }, s.lean);
       rig.forEach((l, i) => { const side = l.H.x > 0 ? 1 : -1, w = s.air * .5; if (w || s.curl) l.f.quaternion.multiply(q.setFromEuler(e.set(Math.sin(t * 17 + i * 2.1) * w - s.curl * .5, Math.cos(t * 13 + i * 1.7) * w * side, 0))); if (s.curl) l.t.quaternion.multiply(q.setFromEuler(e.set(s.curl * .9, 0, 0))); });
       for (const [k, n] of [[1, 'L'], [-1, 'R']]) { elytra[n].rotation.set(.55 * s.wings, -1.05 * s.wings * k, -.3 * s.wings * k); const w = wings[n]; w.visible = s.wings > .25; w.children.forEach((m, i) => { m.rotation.z = .3 + .75 * Math.sin(t * 95 + i * 1.6); m.rotation.y = .25 - .5 * (1 - s.wings); }); }
+      const { size = 1, flat = 1 } = s, wide = 1 + (1 - flat) * .45; g.scale.setScalar(size); root.scale.set(wide, flat, wide); // 大きさと、ぺちゃんこ(足もとを基準につぶす)
+      if (thin !== flat < .4) { thin = flat < .4; root.traverse(o => { if (o.isMesh) o.receiveShadow = !thin; }); } // 薄いと自分の影で黒くなるため
       g.visible = s.vis > .5;
     };
     return { g, model, grip, tip, set, film, height: far };

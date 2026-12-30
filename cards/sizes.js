@@ -47,6 +47,12 @@ const SIZES = {
     "weapon": 4.9,
     "leg": 4.6,
     "height": 2.2
+  },
+  "elephas": {
+    "length": 10.8,
+    "weapon": 4.2,
+    "leg": 5.8,
+    "height": 3.8
   }
 };
 if (typeof module !== 'undefined') module.exports = SIZES;
