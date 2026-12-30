@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>樹液番付 必殺技</title>
+<meta name="claude:search" content="7匹の甲虫(カブトムシ、ノコギリクワガタ、オウゴンオニクワガタ、ゴロファ・ポルテリ、ヘラクレスオオカブト、ニジイロクワガタ、コーカサスオオカブト)の必殺技を3Dで再生するページ。1匹につき、バックドロップやジャイアントスイングのようなプロレス風の投げ技と、宇宙や火山が出る派手な超必殺技が1つずつ、計14技。夜の森の切り株が舞台。相手の虫の変更、スロー、コマ送り、効果音つき。オリジナルの対戦ゲーム「樹液番付」の技の見本。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:#0a0d2c;color:#fff;font:700 16px/1.5 "Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+#stage{position:relative;flex:1 1 auto;min-height:max(300px,52vh);overflow:hidden;background:#000}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+h1{position:absolute;left:max(14px,env(safe-area-inset-left));top:10px;margin:0;width:min(250px,46vw)}h1 svg{display:block;width:100%;height:auto;overflow:visible}
+#call{position:absolute;left:0;right:0;bottom:4%;margin:auto;width:min(94%,860px);pointer-events:none;opacity:0;transform-origin:30% 80%}
+#call svg{display:block;width:100%;height:auto;overflow:visible;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900}
+.big{font-family:"Dela Gothic One","Zen Kaku Gothic New",sans-serif;font-weight:400}
+#wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#0a0d2ce0;font-size:18px}#wait[hidden]{display:none}
+#panel{flex:none;background:linear-gradient(#1b2468,#0f1442);padding:12px max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;gap:12px 22px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);max-width:none}
+button,select{font:inherit;color:inherit;min-height:44px;border:0;border-radius:8px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#bugs{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+#bugs button{background:color-mix(in srgb,var(--c) 55%,#0a0d2c);padding:0 4px;font-weight:900;transform:skewX(-8deg)}
+#bugs button[aria-pressed=true]{background:var(--c);color:#14040a;box-shadow:0 0 0 3px #fff}
+#moves{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#moves button{padding:9px 14px 10px;text-align:left;color:#2a0d00;background:linear-gradient(#ffe95c,#ffb000);box-shadow:0 5px 0 #8a4100;transform:skewX(-5deg);line-height:1.25}
+#moves button.super{color:#fff;background:linear-gradient(#ff6a3a,#d3122a);box-shadow:0 5px 0 #5e0512}
+#moves button:active,#moves button[aria-pressed=true]{transform:translateY(4px) skewX(-5deg);box-shadow:0 1px 0 #0008,0 0 0 3px #fff}
+#moves small{display:block;font-size:14px}#moves b{display:block;font:400 clamp(20px,2.3vw,29px)/1.2 "Dela Gothic One",sans-serif}
+#text{margin:0;align-self:center}#text b{color:#ffe07a}
+#tools{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+#tools button,#tools select{background:#33409a;padding:0 14px}#tools button[aria-pressed=true]{background:#ffe07a;color:#1a1340}
+#tools label{display:flex;gap:8px;align-items:center}#seek{flex:1 1 180px;height:44px;accent-color:#ffc21c;margin:0}
+@media(max-width:760px){#panel{grid-template-columns:minmax(0,1fr)}#bugs{grid-template-columns:repeat(4,1fr)}#bugs button{font-size:15px;padding:0;white-space:nowrap}#moves b{font-size:21px}#stage{min-height:48vh}}
+</style></head><body>
+<div id="stage"><canvas id="cv" role="img" aria-label="必殺技の3D映像"></canvas><h1 id="logo" aria-label="樹液番付 必殺技"></h1><div id="call" aria-hidden="true"></div><div id="wait">準備しています</div></div>
+<div id="panel">
+<div id="bugs" role="group" aria-label="技を出す虫"></div>
+<div id="moves" role="group" aria-label="技"></div>
+<p id="text" aria-live="polite"></p>
+<div id="tools"><button id="again">もう一度</button><button id="slow" aria-pressed="false">スロー</button><button id="sound" aria-pressed="true">効果音</button><label>相手 <select id="foe"></select></label><input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="技の途中を見る"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script src="models/kit.js"></script>
+<script src="models/kabuto3d.js"></script><script src="models/nokogiri3d.js"></script><script src="models/ougon3d.js"></script><script src="models/golofa3d.js"></script><script src="models/hercules3d.js"></script><script src="models/nijiiro3d.js"></script><script src="models/caucasus3d.js"></script>
+<script src="lettering.js"></script><script src="cards/data.js"></script><script src="waza.js"></script><script src="waza-stage.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, fail = () => { $('wait').hidden = false; $('wait').textContent = '3D表示を開始できませんでした。通信環境か、ブラウザのWebGL設定を確認してください。'; };
+  const start = () => {
+    const BUGS = { kabuto: () => Kabuto3D, noko: () => Nokogiri3D, ougon: () => Ougon3D, golofa: () => Golofa3D, hercules: () => Hercules3D, niji: () => Nijiiro3D, caucasus: () => Caucasus3D }, SHORT = { kabuto: 'カブト', noko: 'ノコギリ', ougon: 'オウゴン', golofa: 'ゴロファ', hercules: 'ヘラクレス', niji: 'ニジイロ', caucasus: 'コーカサス' };
+    const renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true, powerPreference: 'high-performance' }), stage = WazaStage(THREE, renderer, { cards: CARDS, calm }), red = { deep: '#4a0208', tint: ['#fff3a0', '#ffb000'] };
+    $('logo').innerHTML = `<svg viewBox="0 0 108 24" aria-hidden="true">${Lettering.letters('樹液番付', 3, 20.5, 16.5, red, { tilt: -3 })}${Lettering.letters('必殺技', 73, 17, 10.5, red, { tilt: -3 })}</svg>`;
+
+    // 効果音: 短い雑音と低い音を、その場で合成する
+    let ac = null, noise, loud = true; const wake = () => { if (ac) return ac.resume(); try { ac = new AudioContext(); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch { ac = null; } };
+    const swish = (sec, vol, f0, f1, type = 'bandpass') => { if (!ac || !loud) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = noise; s.loop = true; f.type = type; f.Q.value = 1; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + sec); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + sec); s.connect(f).connect(g).connect(ac.destination); s.start(t, Math.random() * .5); s.stop(t + sec); };
+    const thud = (sec, vol, f0, f1, type = 'sine') => { if (!ac || !loud) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + sec); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + sec); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + sec); };
+    const SOUND = { hit: o => { swish(.12, .35, 3200, 700); thud(.16, .4 * Math.min(1.4, o.size), 210, 60); }, slam: o => { swish(.5, .4, 900, 70, 'lowpass'); thud(.55, .7 * Math.min(1.4, o.size), 120, 30); }, trail: () => swish(.45, .13, 500, 2600), slash: () => swish(.22, .3, 6000, 1200, 'highpass'), bolt: () => { swish(.6, .35, 5000, 200); thud(.3, .15, 1400, 90, 'sawtooth'); }, beams: () => thud(.9, .14, 300, 1500, 'sawtooth'), volcano: () => { swish(.9, .4, 300, 90, 'lowpass'); thud(.7, .4, 80, 35); }, whirl: () => swish(1.6, .2, 300, 1500), saw: () => thud(1.4, .07, 480, 900, 'sawtooth'), flurry: () => { for (let i = 0; i < 12; i++) setTimeout(() => swish(.07, .22, 4200, 1300), i * 105); }, shatter: () => swish(.9, .45, 5200, 400), rain: () => { for (let i = 0; i < 8; i++) setTimeout(() => thud(.4, .05, 1500 + 240 * (i * 5 % 7), 1400), i * 170); } };
+
+    let move = null, foe = 'noko', bug = 'kabuto', t = 0, on = false, slow = false, last = 0, ready = false, kept = 0;
+    const press = (box, key, v) => $(box).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset[key] === v));
+    const label = m => { const c = CARDS.find(c => c.id === m.bug), n = m.name.length, x = n > 4 ? 7 : n > 2 ? 12 : 28; $('call').innerHTML = `<svg viewBox="0 0 100 30">${Lettering.letters(m.name, x, 25, Math.min(17.5, 82 / n), c, { tilt: -4 })}<text x="${x + 1}" y="6.6" font-size="3.6" fill="#fff" stroke="${c.deep}" stroke-width="1.1" paint-order="stroke" stroke-linejoin="round" transform="rotate(-4 12 8)">${m.kana}</text></svg>`; };
+    const size = () => { const w = $('stage').clientWidth, h = $('stage').clientHeight, r = Math.min(devicePixelRatio, 2); if ($('cv').width !== Math.round(w * r) || $('cv').height !== Math.round(h * r)) { renderer.setPixelRatio(r); renderer.setSize(w, h, false); } return [w, h]; };
+    const show = () => { // 技名: 超必殺技は名乗りの間、投げ技は組み付いた後に出る
+      const a = move.cut ? -1.12 : .5, len = move.cut ? 1.3 : 1.25, d = t - a, k = d < 0 || d > len ? 0 : Math.min(1, d / .12, (len - d) / .16), z = calm ? 1 : 1 + 1.6 * Math.max(0, 1 - d / .14) ** 2; $('call').style.opacity = k; $('call').style.transform = `scale(${z})`;
+      stage.draw(t, ...size()); $('seek').value = (t + move.cut) / (move.end + move.cut);
+    };
+    const loop = now => { if (!on) return; const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; const was = t; t += dt * Waza.pace(move, t) * (slow ? .3 : 1); for (const [at, kind, o] of move.fx) if (was < at && t >= at) SOUND[kind]?.(o); show(); if (t < move.end + 5) requestAnimationFrame(loop); else on = false; };
+    const run = () => { t = -move.cut - .001; if (move.cut) { swish(.9, .3, 300, 4200); thud(.8, .3, 90, 240, 'sawtooth'); } if (!on) { on = true; last = performance.now(); requestAnimationFrame(loop); } };
+    const pick = (id, go = true) => {
+      move = Waza.LIST.find(w => w.id === id); bug = move.bug; if (foe === bug) foe = bug === 'noko' ? 'kabuto' : 'noko'; const job = ++kept; on = false;
+      press('bugs', 'b', bug); $('moves').innerHTML = Waza.LIST.filter(w => w.bug === bug).map(w => `<button class="${w.kind}" data-w="${w.id}" aria-pressed="${w === move}"><small>${w.kind === 'super' ? '超必殺技' : '投げ技'}</small><b>${w.name}</b><small>${w.kana}</small></button>`).join('');
+      $('text').innerHTML = `${move.text} <b>もとの動き: ${move.base}</b>`; $('foe').innerHTML = CARDS.filter(c => c.id !== bug).map(c => `<option value="${c.id}"${c.id === foe ? ' selected' : ''}>${c.name.join('')}</option>`).join(''); label(move); $('call').style.opacity = 0;
+      try { history.replaceState(null, '', '#' + id); } catch {}
+      if (!ready || !stage.has(bug, foe)) $('wait').hidden = false;
+      setTimeout(() => { if (job !== kept) return; try { stage.load(BUGS, move, foe); } catch (e) { fail(); throw e; } ready = true; $('wait').hidden = true; if (go) run(); else { t = move.cut ? -.5 : .9; show(); } }, 30);
+    };
+    $('bugs').innerHTML = CARDS.map(c => `<button data-b="${c.id}" style="--c:${c.main}">${SHORT[c.id]}</button>`).join('');
+    $('bugs').onclick = e => { const b = e.target.dataset.b; if (b) { wake(); pick(Waza.LIST.find(w => w.bug === b && w.kind === move.kind).id); } };
+    $('moves').onclick = e => { const b = e.target.closest('button'); if (b) { wake(); b.dataset.w === move.id && ready ? run() : pick(b.dataset.w); } };
+    $('foe').onchange = e => { foe = e.target.value; wake(); pick(move.id); };
+    $('again').onclick = () => { wake(); if (ready) run(); };
+    for (const [id, f] of [['slow', v => { slow = v; }], ['sound', v => { loud = v; wake(); }]]) $(id).onclick = e => { const v = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', v); f(v); };
+    $('seek').oninput = e => { if (!ready) return; on = false; t = e.target.value * (move.end + move.cut) - move.cut; show(); };
+    addEventListener('resize', () => { if (ready && !on) show(); });
+    const want = location.hash.slice(1); pick(Waza.LIST.some(w => w.id === want) ? want : 'tenrai', !calm);
+  };
+  try { typeof THREE === 'undefined' ? fail() : document.fonts.ready.then(start).catch(fail); } catch { fail(); }
+}
+</script></body></html>
