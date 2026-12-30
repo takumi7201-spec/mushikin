@@ -1,0 +1,8 @@
+/* 札の表と裏。63×88mm。文字とゲージは1単位=1mmのSVGで重ねるので、画面でも紙でも同じ絵になる。カードのページと対戦で共用する */
+.face{display:block;position:relative;overflow:hidden;aspect-ratio:63/88;background:var(--deep);color:#fff;container-type:inline-size}
+.face>*{position:absolute;display:block}
+.face img,.face svg{left:0;top:0;width:100%;height:auto}
+.face svg{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900}
+.big{font-family:"Dela Gothic One","Zen Kaku Gothic New",sans-serif;font-weight:400}
+.face.art img{height:70.4%;object-fit:cover}
+.how{inset:0;padding:31cqw 7.4cqw 0;font-size:5.1cqw;line-height:1.42}.how span{display:block;margin-top:2cqw}

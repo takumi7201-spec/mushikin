@@ -1,6 +1,6 @@
 // 札の絵、寸法、印刷用の画像とPDFを作る。Playwright が要る: node tools/render-cards.cjs [art] [print] [虫の名前...]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..'), { CARDS, LIFE } = require('../cards/data.js'), { measure, FILES } = require('./measure.cjs');
+const root = path.join(__dirname, '..'), { CARDS, ARTS, LIFE } = require('../cards/data.js'), { measure, FILES } = require('./measure.cjs');
 const args = process.argv.slice(2), step = s => args.includes(s) || !args.some(a => a === 'art' || a === 'print'), only = args.filter(a => a in FILES), list = CARDS.filter(c => !only.length || only.includes(c.id));
 (async () => {
   const browser = await chromium.launch();
@@ -23,8 +23,8 @@ const args = process.argv.slice(2), step = s => args.includes(s) || !args.some(a
     fs.mkdirSync(path.join(root, 'cards/print'), { recursive: true });
     await page.pdf({ path: path.join(root, 'cards/print/sheet-a4.pdf'), preferCSSPageSize: true, printBackground: true });
     // 1枚ずつのPNG(300dpi)
-    await page.addStyleTag({ content: 'header,#cards,footer{display:none!important}#sheet{display:block}#sheet section{display:block}#sheet .face{width:372px;height:520px;aspect-ratio:auto;border-radius:0}' });
-    const ids = [...CARDS.map(c => c.id), 'rules'];
+    await page.addStyleTag({ content: 'header,.cards,h2,h2+p,footer{display:none!important}#sheet{display:block}#sheet section{display:block}#sheet .face{width:372px;height:520px;aspect-ratio:auto;border-radius:0}' });
+    const ids = [...CARDS.map(c => c.id), 'rules', ...ARTS.map(a => a.id)];
     for (const [side, name] of [['f', 'front'], ['b', 'back']]) { const faces = page.locator(`#sheet .${side} .face`); for (const [i, id] of ids.entries()) await faces.nth(i).screenshot({ path: path.join(root, `cards/print/${id}-${name}.png`) }); }
   }
   await browser.close();

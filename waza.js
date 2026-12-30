@@ -99,6 +99,35 @@ const Waza = (() => {
   ];
   // 超必殺技は、本編(0秒)の前に名乗りの場面が入る: 走り込む → 踏ん張って止まる → 武器を振り上げて見得を切る
   const CUT = { len: 2, skid: -1.08, pose: -.82, z: START.A.z }, INTRO = [[-CUT.len, { z: CUT.z - 11.2, walk: 1 }], [CUT.skid, { z: CUT.z - 1.3 }, 'lin'], [CUT.skid + .02, { lift: 0, pitch: 0 }], [CUT.pose, { z: CUT.z, walk: 0, lift: .16, pitch: .07 }, 'out'], [CUT.pose + .2, { lift: .5, pitch: 0 }, 'out3'], [-.01, { lift: .53 }], [0, { lift: 0 }]];
+  // 技カードを使わない時の基本の動き。どの虫も使う。A が勝った方(aiko はあいこ)
+  const BASE = [
+    { id: 'goo', name: '押し', crash: .42, end: 2.1,
+      A: [...rush(.4, -1.4), [.62, { z: 1.2, pitch: .06 }, 'out'], [1.0, { z: 4.6, walk: 1, pitch: 0 }], [1.15, { walk: 0 }], [1.5, { lift: .5 }]],
+      D: [[.4, {}], [.6, { z: 6.4, pitch: -.24 }, 'out'], [1.15, { z: 11.4, pitch: 0 }, 'out'], [1.9, { lift: .05 }]],
+      cam: [[0, {}], [.45, { dist: 17.5, lz: 1 }], [1.15, { dist: 21, lz: 6, az: -1.75 }], [2.1, { az: -1.6 }]],
+      fx: [[.42, 'hit', { at: 'D', size: 1.4 }], [.44, 'dust', { at: 'D' }], [.7, 'dust', { at: 'D', size: .8 }], [1.0, 'dust', { at: 'D', size: .6 }], [.42, 'lines', { until: .8, amount: .6 }]], stop: [[.43, .14]] },
+    { id: 'choki', name: 'かち上げ', crash: 1.3, end: 2.3,
+      A: [...rush(), [.6, { lift: .5, y: 1.25, pitch: -.14 }, 'out'], [.95, { y: 1, pitch: 0 }], [1.8, { lift: .46 }]],
+      D: [[.4, { hold: 1 }], [.56, { hold: 0, air: 1 }], [.92, { y: 7.4, z: 5.6, pitch: -1.7 }, 'out'], down(1.3, 8.2)],
+      cam: [[0, {}], [.5, { dist: 17 }], [.92, { dist: 23, ly: 4.6, lz: 3 }], [1.3, { ly: 2.6, lz: 4, dist: 21 }], [2.3, { az: -1.4 }]],
+      fx: [[.4, 'hit', { at: 'D', size: .8 }], [.52, 'trail', { who: 'D', until: 1.3, width: 1.3 }], [1.3, 'slam', { at: 'D', size: .85 }], [1.34, 'dust', { at: 'D' }]], stop: [[.41, .08], [1.31, .1]] },
+    { id: 'par', name: 'ふんばり', crash: 1.66, end: 2.6,
+      A: [[.4, { z: -6.6, lift: .14, pitch: .05 }], [.52, { z: -7.4 }, 'out'], [.92, { z: -7.1, lift: .34, pitch: .1 }], [1.12, { lift: .5, pitch: -.12, yaw: .5, z: -6.4 }, 'out'], [1.7, { yaw: 0, pitch: 0 }], [2.2, { lift: .46 }]],
+      D: [[.05, { walk: 1 }], [.4, { z: -1.9, walk: 1, lift: .2 }, 'in'], [.86, { z: -2.3, pitch: -.1, walk: 1 }], [.94, { walk: 0 }], [1.3, { y: 5.4, x: 1.2, z: 2.2, roll: 1.7, air: 1 }, 'out'], down(1.66, 5.8, 2.2)],
+      cam: [[0, { lz: -2 }], [.45, { dist: 17, lz: -4.4 }], [1.0, { dist: 16.5 }], [1.3, { dist: 21, ly: 3.4, lz: -1 }], [1.66, { ly: 2.6, lz: 1.4 }], [2.6, { az: -1.72 }]],
+      fx: [[.41, 'hit', { at: [0, 1.6, -4.4], size: 1 }], [.43, 'dust', { at: 'A' }], [.96, 'hit', { at: 'D', size: .9 }], [1.0, 'trail', { who: 'D', until: 1.66, width: 1.3 }], [1.66, 'slam', { at: 'D', size: .85 }], [1.7, 'dust', { at: 'D' }]], stop: [[.42, .12], [.97, .06], [1.67, .1]] },
+    { id: 'aiko', name: 'あいこ', crash: .42, end: 1.7,
+      A: [[.05, { walk: 1 }], [.4, { z: -3.4, walk: 1, lift: .3 }, 'in'], [.7, { z: -3.4, pitch: .1 }], [1.2, { z: -8, pitch: -.04, walk: 0 }, 'out'], [1.6, { pitch: 0, lift: .06 }]],
+      D: [[.05, { walk: 1 }], [.4, { z: 1.4, walk: 1, lift: .3 }, 'in'], [.7, { z: 1.4, pitch: .1 }], [1.2, { z: 3.6, pitch: -.04, walk: 0 }, 'out'], [1.6, { pitch: 0, lift: .06 }]],
+      cam: [[0, {}], [.42, { dist: 16.5, lz: -1 }], [1.2, { dist: 21, lz: -1.6 }]],
+      fx: [[.42, 'hit', { at: [0, 1.7, -1], size: 1.6 }], [.44, 'dust', { at: [0, .3, -1] }], [.74, 'hit', { at: [0, 1.7, -1], size: .7 }]], stop: [[.43, .22]] },
+    { id: 'oshidashi', name: '押し出し', crash: .42, end: 2.5,
+      A: [...rush(.4, -1.4), [.62, { z: 1.2, pitch: .06 }, 'out'], [1.2, { z: 11, walk: 1, pitch: 0 }], [1.35, { walk: 0 }], [1.8, { lift: .5 }]],
+      D: [[.4, {}], [.6, { z: 6.4, pitch: -.24 }, 'out'], [1.2, { z: 17.4, pitch: -.1, air: .6 }], [1.45, { z: 20, y: 1.8, pitch: -.9, air: 1 }, 'out'], [2.15, { z: 24.5, y: -11.4, pitch: -P * 1.1, air: 1 }, 'in']],
+      cam: [[0, {}], [.45, { dist: 17.5, lz: 1 }], [1.2, { dist: 25, lz: 12, az: -1.95, el: .2 }], [2.15, { dist: 27, lz: 14, ly: .5 }]],
+      fx: [[.42, 'hit', { at: 'D', size: 1.8 }], [.44, 'dust', { at: 'D' }], [.7, 'dust', { at: 'D', size: .8 }], [1.0, 'dust', { at: 'D', size: .8 }], [.42, 'lines', { until: 1.2, amount: .7 }], [2.15, 'dust', { at: 'D' }]], stop: [[.43, .2]] },
+  ];
+  for (const w of BASE) { w.kind = 'base'; w.cut = 0; }
   const CRASH = { gachirin: 1.45, tenrai: 3.05, uzushio: 3.12, marunoko: 3.15, kinkui: 2, ryusei: 2.1, kusanagi: 1.86, senju: 2.2, dandangai: 2.95, hoshikudaki: 4.3, nijibashi: 1.95, nanairo: 3.5, mitsumata: 2.9, kazan: 2.5 }; // 技の決まる瞬間。対戦では、ここで体力が減る
   for (const w of LIST) { w.cut = w.kind === 'super' ? CUT.len : 0; w.crash = CRASH[w.id]; }
 
@@ -137,7 +166,7 @@ const Waza = (() => {
     for (const [key, k] of [['yd', 'y'], ['zd', 'z']]) {
       rows.forEach(([t, set, ease = 'io'], i) => {
         if (!(key in set)) return; const was = i ? rows[i - 1][0] : 0, row = [t, 0, ease], before = a[k].filter(r => r[0] <= was), after = a[k].filter(r => r[0] > t);
-        a[k] = [...before, [was, read(before, was), 'lin'], row, ...after]; placeA(t); row[1] = set[key] - held(all(d, t)).p[k]; for (const r of after) { if (!r[3]) break; r[1] = row[1]; }
+        a[k] = [...before, [was, read(before, was), 'lin'], row, ...after]; placeA(t); row[1] = Math.max(k === 'y' ? .7 : -99, set[key] - held(all(d, t)).p[k]); for (const r of after) { if (!r[3]) break; r[1] = row[1]; }
       });
     }
     { const list = [0]; let x = read(a.x, -move.cut), z = read(a.z, -move.cut); for (let i = 1; i <= (move.end + move.cut) * 240; i++) { const t = i / 240 - move.cut, u = read(a.x, t), v = read(a.z, t); list.push(list[i - 1] + Math.hypot(u - x, v - z)); x = u; z = v; } road = list; } // 走った距離。足運びはこれに合わせる
@@ -155,7 +184,7 @@ const Waza = (() => {
       const sa = placeA(t), sd = all(d, t), h = holds.find(h => t >= h[0] && t < h[1]), l = loose.find(l => t >= l.t1 && t < l.t2); D.set(sd, t + .37);
       const p = D.g.position.set(sd.x, sd.y, sd.z), q = D.g.quaternion.setFromEuler(eul(sd.yaw, sd.pitch, sd.roll));
       if (l) q.copy(l.q).slerp(l.to, EASE[l.ease]((t - l.t1) / (l.t2 - l.t1)));
-      if (h) { const g = held(sd), k = Math.min(1, (t - h[0]) / .16); p.lerp(g.p, k); q.slerp(g.q, k); }
+      if (h) { const g = held(sd), k = Math.min(1, (t - h[0]) / .16); p.lerp(g.p, k); q.slerp(g.q, k); p.y = Math.max(p.y, Math.min(.72, sd.y)); }
       D.g.updateMatrixWorld(true); return { A: sa, D: sd };
     };
     const step = 1 / 60, path = { A: [], D: [] }, n = Math.ceil((move.end + move.cut) / step); for (let i = 0; i <= n; i++) { state(-move.cut + i * step); path.A.push(A.g.position.clone()); path.D.push(D.g.position.clone()); }
@@ -164,6 +193,6 @@ const Waza = (() => {
     return { state, where, eye, holds };
   }
   const pace = (move, t) => { for (const [at, sec] of move.stop || []) if (t >= at && t < at + .03) return .03 / sec; return 1; }; // 当たった瞬間だけ時間を止める
-  return { LIST, START, CUT, EASE, fighter, plan, pace };
+  return { LIST, BASE, START, CUT, EASE, fighter, plan, pace };
 })();
 if (typeof module !== 'undefined') module.exports = Waza;
