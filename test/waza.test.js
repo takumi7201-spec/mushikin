@@ -32,3 +32,16 @@ for (const w of Waza.LIST) test(`${w.name}: 動きが途切れず、地面にも
     assert.ok(Math.hypot(D.g.position.x, D.g.position.z) < 17.5, `${tag} 切り株の外`);
   }
 });
+test('走る時は6本の脚が交互に上がり、接地した足は滑らない', () => {
+  const v = new THREE.Vector3();
+  for (const w of Waza.LIST.filter(w => w.cut)) {
+    const A = fighter(w.bug, 'A'), plan = Waza.plan(THREE, w, A, fighter(w.bug === 'noko' ? 'kabuto' : 'noko', 'D')), dt = 1 / 240, legs = A.model.rig.map(l => ({ l, top: 0, up: 0, n: 0, slip: 0, still: 0, was: null }));
+    plan.state(-w.cut); const speed = plan.where('A', -1.5).distanceTo(plan.where('A', -1.6)) / .1; assert.ok(speed > 8, `${w.id} 走る速さ ${speed}`);
+    for (let t = -w.cut; t < Waza.CUT.skid - .02; t += dt) {
+      plan.state(t); let down = 0;
+      for (const o of legs) { o.l.r.getWorldPosition(v); const y = v.y - o.l.A.y; o.top = Math.max(o.top, y); o.n++; if (y > .1) o.up++; else down++; if (o.was && y < .02 && o.was.y - o.l.A.y < .02) { o.slip += Math.hypot(v.x - o.was.x, v.z - o.was.z); o.still += dt; } o.was = v.clone(); }
+      assert.ok(down >= 2, `${w.id} 接地が${down}本 (${t.toFixed(2)}秒)`);
+    }
+    for (const o of legs) { const name = `${w.id} ${o.l.tag}`; assert.ok(o.top > .35, `${name} が上がらない ${o.top.toFixed(2)}`); assert.ok(o.up / o.n > .2 && o.up / o.n < .6, `${name} 浮いている割合 ${(o.up / o.n).toFixed(2)}`); assert.ok(o.slip / o.still < speed * .12, `${name} が滑る ${(o.slip / o.still).toFixed(1)}cm/s`); }
+  }
+});

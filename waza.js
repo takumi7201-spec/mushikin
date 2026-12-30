@@ -97,10 +97,12 @@ const Waza = (() => {
       cam: [[0, { dist: 20 }], [.5, { dist: 17, az: -1.2, lz: -2, ly: 2 }], [.9, { dist: 25, az: -1.5, lz: 2, ly: 4.4, el: .14 }], [1.9, { dist: 29, ly: 7, az: -1.7 }], [2.45, { dist: 27, ly: 1, fd: .8, el: -.12 }], [2.9, { dist: 31, fd: .7, el: -.1 }], [3.75, { dist: 27, fd: 0, ly: 4, lz: 3, el: .14 }], [4.8, { dist: 23, ly: 2.6, lz: 1, az: -1.2 }]],
       fx: [[.55, 'slam', { at: [0, 0, -.6], size: .9 }], [.55, 'fissure', { from: [0, 0, -.6], until: 5.4 }], [.7, 'night', { until: 4.4 }], [.98, 'volcano', { at: [-2.4, 0, 3], until: 2.6, h: 9 }], [1.0, 'hit', { at: 'D', size: 1 }], [1.42, 'volcano', { at: [2.4, 0, 3.4], until: 3.0, h: 13 }], [1.44, 'hit', { at: 'D', size: 1 }], [1.92, 'volcano', { at: [0, 0, 4], until: 3.5, h: 22 }], [1.94, 'hit', { at: 'D', size: 1.1 }], [2.1, 'trail', { who: 'A', until: 2.9, width: 3, fire: true }], [2.5, 'hit', { at: 'D', size: 2.4 }], [2.5, 'lines', { until: 3, amount: .9 }], [2.6, 'rain', { at: [0, 20, 3], until: 5.4, fire: true }], [3.75, 'slam', { at: 'D', size: 1.4 }]], stop: [[.56, .08], [2.51, .26], [3.76, .1]] },
   ];
-  for (const w of LIST) { w.cut = w.kind === 'super' ? 1.3 : 0; } // 超必殺技は、本編(0秒)の前に名乗りの場面が入る
+  // 超必殺技は、本編(0秒)の前に名乗りの場面が入る: 走り込む → 踏ん張って止まる → 武器を振り上げて見得を切る
+  const CUT = { len: 2, skid: -1.08, pose: -.82, z: START.A.z }, INTRO = [[-CUT.len, { z: CUT.z - 11.2, walk: 1 }], [CUT.skid, { z: CUT.z - 1.3 }, 'lin'], [CUT.skid + .02, { lift: 0, pitch: 0 }], [CUT.pose, { z: CUT.z, walk: 0, lift: .16, pitch: .07 }, 'out'], [CUT.pose + .2, { lift: .5, pitch: 0 }, 'out3'], [-.01, { lift: .53 }], [0, { lift: 0 }]];
+  for (const w of LIST) w.cut = w.kind === 'super' ? CUT.len : 0;
 
   // ---- 振り付けの読み取り ----
-  const tracks = (rows, base) => { const out = {}; let was = 0; for (const k in base) out[k] = [[-9, base[k], 'lin']]; for (const [t, set, ease = 'io'] of rows) { for (const k in set) if (k !== 'yd' && k !== 'zd') { const l = out[k], z = l.at(-1); if (z[0] < was && t > 0) l.push([was, z[1], 'lin', true]); l.push([t, set[k], ease]); } was = t; } return out; };
+  const tracks = (rows, base) => { const out = {}, start = Math.min(0, rows[0][0]); let was = start; for (const k in base) out[k] = [[-9, base[k], 'lin']]; for (const [t, set, ease = 'io'] of rows) { for (const k in set) if (k !== 'yd' && k !== 'zd') { const l = out[k], z = l.at(-1); if (z[0] < was && t > start) l.push([was, z[1], 'lin', true]); l.push([t, set[k], ease]); } was = t; } return out; };
   const read = (keys, t) => { let i = keys.length - 1; while (i > 0 && keys[i][0] > t) i--; const a = keys[i], b = keys[i + 1]; if (!b) return a[1]; return a[1] + (b[1] - a[1]) * EASE[b[2]](Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0] || 1e-6)))); };
 
   // 1匹分。胴の中心で回せるように包み、脚のばたつき・上翅・後翅を足す
@@ -113,8 +115,8 @@ const Waza = (() => {
     const shape = new THREE.Shape(); shape.moveTo(0, 0); shape.bezierCurveTo(2, .9, 5.4, .8, 6.4, -.5); shape.bezierCurveTo(6.2, -1.9, 3, -2.3, 0, -1.2); shape.closePath();
     const film = new THREE.MeshBasicMaterial({ color: '#ffcf8a', transparent: true, opacity: .22, side: THREE.DoubleSide, depthWrite: false }), wg = new THREE.ShapeGeometry(shape, 14); wg.rotateX(-Math.PI / 2);
     for (const [s, n] of [[1, 'L'], [-1, 'R']]) { const w = wings[n] = new THREE.Group(); w.position.copy(elytra[n].position); w.position.y -= .1; w.scale.x = s; for (const k of [0, 1]) { const m = new THREE.Mesh(wg, film); m.name = 'hindwing_' + n; w.add(m); } body.add(w); }
-    const set = (s, t) => { // s: 振り付けの値
-      s.walk > .5 ? model.pose('walk', t * 2.6 % 1) : model.pose('lift', Math.min(.999, Math.max(0, s.lift)));
+    const set = (s, t, run = 0) => { // s: 振り付けの値  run: 走った距離
+      model.pose('lift', Math.min(.999, Math.max(0, s.lift)), s.walk > 0 && { p: run / model.stride, k: EASE.io(Math.min(1, s.walk * 4)) });
       rig.forEach((l, i) => { const side = l.H.x > 0 ? 1 : -1, w = s.air * .5; if (w || s.curl) l.f.quaternion.multiply(q.setFromEuler(e.set(Math.sin(t * 17 + i * 2.1) * w - s.curl * .5, Math.cos(t * 13 + i * 1.7) * w * side, 0))); if (s.curl) l.t.quaternion.multiply(q.setFromEuler(e.set(s.curl * .9, 0, 0))); });
       for (const [k, n] of [[1, 'L'], [-1, 'R']]) { elytra[n].rotation.set(.55 * s.wings, -1.05 * s.wings * k, -.3 * s.wings * k); const w = wings[n]; w.visible = s.wings > .25; w.children.forEach((m, i) => { m.rotation.z = .3 + .75 * Math.sin(t * 95 + i * 1.6); m.rotation.y = .25 - .5 * (1 - s.wings); }); }
       g.visible = s.vis > .5;
@@ -124,18 +126,20 @@ const Waza = (() => {
 
   // 技1つ分の計算。state(t) は A と D を時刻 t の姿にして、読み取った値を返す
   function plan(THREE, move, A, D) {
-    const Q = () => new THREE.Quaternion(), V = () => new THREE.Vector3(), a = tracks(move.A, START.A), d = tracks(move.D, START.D), c = tracks(move.cam, START.cam), eul = (y, p, r) => new THREE.Euler(p, y, r, 'YXZ');
+    const Q = () => new THREE.Quaternion(), V = () => new THREE.Vector3(), rows = move.cut ? [...INTRO, ...move.A] : move.A, a = tracks(rows, START.A), d = tracks(move.D, START.D), c = tracks(move.cam, START.cam), eul = (y, p, r) => new THREE.Euler(p, y, r, 'YXZ');
     const holds = []; d.hold.forEach(([t, v], i) => { if (v === 1 && d.hold[i - 1][1] === 0) holds.push([t, move.end + 9]); if (v === 0 && holds.length && i) holds.at(-1)[1] = t; });
     const all = (keys, t) => { const o = {}; for (const k in keys) o[k] = read(keys[k], t); return o; };
-    const placeA = t => { const s = all(a, t); A.set(s, t); A.g.position.set(s.x, s.y, s.z); A.g.quaternion.setFromEuler(eul(s.yaw, s.pitch, s.roll)); A.g.updateMatrixWorld(true); return s; };
+    let road = null; const far = t => { if (!road) return 0; const u = Math.min(road.length - 1, Math.max(0, (t + move.cut) * 240)), i = Math.floor(u); return road[i] + ((road[i + 1] ?? road[i]) - road[i]) * (u - i); };
+    const placeA = t => { const s = all(a, t); A.set(s, t, far(t)); A.g.position.set(s.x, s.y, s.z); A.g.quaternion.setFromEuler(eul(s.yaw, s.pitch, s.roll)); A.g.updateMatrixWorld(true); return s; };
     const held = s => { const m = A.model.head.matrixWorld, rot = Q().setFromRotationMatrix(new THREE.Matrix4().extractRotation(m)); return { p: A.grip.clone().add(new THREE.Vector3(s.gx, s.gy, s.gz)).applyMatrix4(m), q: rot.multiply(Q().setFromEuler(eul(s.gyaw, s.gpitch, s.groll))) }; };
     // 相手の位置から攻め手の位置を決める
     for (const [key, k] of [['yd', 'y'], ['zd', 'z']]) {
-      move.A.forEach(([t, set, ease = 'io'], i) => {
-        if (!(key in set)) return; const was = i ? move.A[i - 1][0] : 0, row = [t, 0, ease], before = a[k].filter(r => r[0] <= was), after = a[k].filter(r => r[0] > t);
+      rows.forEach(([t, set, ease = 'io'], i) => {
+        if (!(key in set)) return; const was = i ? rows[i - 1][0] : 0, row = [t, 0, ease], before = a[k].filter(r => r[0] <= was), after = a[k].filter(r => r[0] > t);
         a[k] = [...before, [was, read(before, was), 'lin'], row, ...after]; placeA(t); row[1] = set[key] - held(all(d, t)).p[k]; for (const r of after) { if (!r[3]) break; r[1] = row[1]; }
       });
     }
+    { const list = [0]; let x = read(a.x, -move.cut), z = read(a.z, -move.cut); for (let i = 1; i <= (move.end + move.cut) * 240; i++) { const t = i / 240 - move.cut, u = read(a.x, t), v = read(a.z, t); list.push(list[i - 1] + Math.hypot(u - x, v - z)); x = u; z = v; } road = list; } // 走った距離。足運びはこれに合わせる
     // 放した瞬間の位置と向きから、次の振り付けへつなぐ
     const loose = holds.filter(h => h[1] <= move.end).map(([, t1]) => {
       placeA(t1); const { p, q } = held(all(d, t1 - 1e-6)), t0 = holds.find(h => h[1] === t1)[0];
@@ -159,6 +163,6 @@ const Waza = (() => {
     return { state, where, eye, holds };
   }
   const pace = (move, t) => { for (const [at, sec] of move.stop || []) if (t >= at && t < at + .03) return .03 / sec; return 1; }; // 当たった瞬間だけ時間を止める
-  return { LIST, START, EASE, fighter, plan, pace };
+  return { LIST, START, CUT, EASE, fighter, plan, pace };
 })();
 if (typeof module !== 'undefined') module.exports = Waza;

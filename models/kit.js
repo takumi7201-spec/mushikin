@@ -170,7 +170,16 @@ const BeetleKit = (() => {
     }
     const PI2 = Math.PI * 2, center = V(0, 1, -.6), still = V(0, 0, 0), ease = t => { t = clamp(t); return t * t * (3 - 2 * t); };
     const feelers = [antennae.L, antennae.R];
-    function pose(name, t) { // t は 0〜1
+    // 走る足運び: 前後の脚と反対側の中脚の3本を1組にして、交互に踏みかえる。1周期で RUN.length 進めば、接地した足は地面に対して滑らない
+    const RUN = { half: .7, duty: .55, height: .55 }; RUN.length = RUN.half * 2 / RUN.duty;
+    for (const leg of rig) { const L = (leg.l1 + leg.l2) * .985, fits = d => leg.A.clone().sub(leg.H).add(V(0, 0, d)).length() < L; let a = 0, b = 0; while (fits(a) && a < 2) a += .02; while (fits(-b) && b < 2) b += .02; leg.mid = Math.min(0, a - RUN.half - .06) + Math.max(0, RUN.half + .06 - b); } // 脚の届く範囲に合わせて、振る中心を前後にずらす
+    function stride(leg, phase) {
+      const { half: h, duty: d, height } = RUN, p = (((phase + leg.group * .5 + (leg.id === 'fore' ? .03 : leg.id === 'hind' ? -.03 : 0)) % 1) + 1) % 1, side = Math.sign(leg.A.x);
+      if (p < d) return V(0, 0, leg.mid + h - 2 * h * p / d);
+      const q = (p - d) / (1 - d), m = -2 * h * (1 - d) / d, z = (2 * q ** 3 - 3 * q * q + 1) * -h + (q ** 3 - 2 * q * q + q) * m + (3 * q * q - 2 * q ** 3) * h + (q ** 3 - q * q) * m, up = Math.sin(Math.PI * q ** .8); // 離れる時も着く時も、地面の流れと同じ速さ
+      return V(side * .16 * up, height * up, leg.mid + z);
+    }
+    function pose(name, t, gait) { // t は 0〜1。gait: { p: 足運びの周期, k: 強さ 0〜1 } を渡すと、その姿勢のまま走る
       const m = { pitch: 0, y: 0, nod: 0, roll: 0, jaw: 0 }, w = Math.sin(t * PI2); let feet = () => still, air = 0; // air: L.air のある脚を床から離し、体に対する位置 [足首, 足先] へ伸ばす割合
       if (name === 'idle') { m.y = .025 * w; m.nod = .03 * Math.sin(t * PI2 + 1); m.jaw = .04 * w; }
       if (name === 'walk') {
@@ -181,11 +190,13 @@ const BeetleKit = (() => {
         Object.assign(m, spec.lift(t, ease)); air = m.air || 0;
         if (spec.reach) { const [x, y, z] = spec.reach(t, ease); feet = leg => leg.id === 'fore' ? V(x * Math.sign(leg.A.x), y, z) : still; }
       }
-      body.quaternion.setFromEuler(new THREE.Euler(m.pitch, 0, m.roll));
+      const run = gait ? gait.k * (1 - air) : 0; let yaw = 0;
+      if (run) { const a = gait.p * PI2, base = feet; feet = leg => base(leg).clone().add(stride(leg, gait.p).multiplyScalar(run)); m.y += run * (.05 * Math.cos(a * 2 + .5) - .05); m.pitch += run * .022 * Math.sin(a * 2); m.roll += run * .03 * Math.sin(a); m.nod += run * .035 * Math.sin(a * 2 + .9); yaw = run * .035 * Math.cos(a); }
+      body.quaternion.setFromEuler(new THREE.Euler(m.pitch, yaw, m.roll));
       body.position.copy(center).sub(center.clone().applyQuaternion(body.quaternion)); body.position.y += m.y;
       head.rotation.set(m.nod, 0, 0);
       if (JAW) { jaws.L.rotation.set(0, m.jaw, 0); jaws.R.rotation.set(0, -m.jaw, 0); }
-      feelers.forEach((a, i) => a.rotation.set(.12 * Math.sin(t * PI2 + i), .1 * Math.sin(t * PI2 * 2 + i * 2) * (i ? -1 : 1), 0));
+      feelers.forEach((a, i) => a.rotation.set(.12 * Math.sin(t * PI2 + i) + (run ? run * .16 * Math.sin(gait.p * PI2 * 2 + i) : 0), .1 * Math.sin(t * PI2 * 2 + i * 2) * (i ? -1 : 1), 0));
       rig.forEach(leg => plant(leg, feet(leg), leg.air ? air : 0));
     }
     // 他のツールでも使えるキーフレームに変換する
@@ -202,7 +213,7 @@ const BeetleKit = (() => {
       if (spots[on]) return { name, note, node: spots[on][0], pos: V(...sub(p, spots[on][1])), dir: V(...n) };
       const [tag, joint] = on.split('.'); return { name, note, node: rig.find(l => l.tag === tag)[joint], pos: V(...p), dir: V(...n) };
     });
-    return { spec, root, body, head, elytra, antennae, jaws, rig, animations, parts, pose };
+    return { spec, root, body, head, elytra, antennae, jaws, rig, animations, parts, pose, stride: RUN.length };
   }
 
   // ---- 精細版の組み立て ----
