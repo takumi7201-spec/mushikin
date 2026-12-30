@@ -1,0 +1,89 @@
+{
+  const $ = id => document.getElementById(id), stage = $('stage'), cv = $('cv'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fail = () => { $('wait').textContent = '3D表示を開始できませんでした。通信環境か、ブラウザのWebGL設定を確認してください。'; };
+  const start = () => {
+    const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .1, 80);
+    const { root, animations, parts } = Kabuto3D.build(THREE, { detail: .75 }); scene.add(root);
+
+    // 映り込み用の環境: 上の大きな面光源と、周囲の黄色い反射
+    const env = new THREE.Scene(); env.background = new THREE.Color(.42, .34, .2);
+    for (const [x, y, z, w, h, d, i] of [[-4, 9, 3, 7, .1, 5, 9], [9, 4, -3, .1, 5, 6, 4], [0, 3, 10, 8, 3, .1, 2], [0, -6, 0, 20, .1, 20, 1.1]]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(i, i * .95, i * .82) })); m.position.set(x, y, z); env.add(m);
+    }
+    const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, .03).texture;
+    const sun = new THREE.DirectionalLight('#fff0d6', 2.6); sun.position.set(-4, 10, 5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; sun.shadow.radius = 5;
+    Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 25 }); scene.add(sun);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: '#6b3a00', opacity: .42 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+    const mixer = new THREE.AnimationMixer(root), acts = Object.fromEntries(animations.map(a => [a.name, mixer.clipAction(a)]));
+    let now = acts.idle; now.play(); if (calm) mixer.timeScale = 0;
+    const move = name => { const n = acts[name]; mixer.timeScale = calm && name === 'idle' ? 0 : 1; if (n === now) return; n.reset().play(); now.crossFadeTo(n, .25); now = n; };
+
+    // 回転と拡大
+    const view = { a: .75, b: 1.2, z: 1 }, goal = { ...view }, target = new THREE.Vector3(0, 1.25, .75), pts = new Map(); let gap = 0;
+    const zoom = k => goal.z = Math.max(.35, Math.min(1.8, goal.z * k));
+    const turn = (x, y) => { goal.a -= x; goal.b = Math.max(.05, Math.min(3.09, goal.b - y)); mark(null); };
+    const mark = b => $('views').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b));
+    cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); gap = 0; };
+    cv.onpointermove = e => {
+      const p = pts.get(e.pointerId); if (!p) return;
+      if (pts.size === 1) turn((e.clientX - p[0]) * .008, (e.clientY - p[1]) * .008);
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap && d) zoom(gap / d); gap = d; }
+    };
+    cv.onpointerup = cv.onpointercancel = cv.onlostpointercapture = e => { pts.delete(e.pointerId); gap = 0; };
+    cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .003)); }, { passive: false });
+    cv.onkeydown = e => {
+      const k = { ArrowLeft: [.12, 0], ArrowRight: [-.12, 0], ArrowUp: [0, .12], ArrowDown: [0, -.12] }[e.key];
+      if (k) turn(...k); else if (e.key === '+' || e.key === ';' || e.key === '=') zoom(.9); else if (e.key === '-') zoom(1.1); else return;
+      e.preventDefault();
+    };
+    $('views').onclick = e => { const b = e.target.closest('button'); if (!b) return; const [a, t] = b.dataset.v.split(',').map(Number); goal.a = a + Math.round((goal.a - a) / Math.PI / 2) * Math.PI * 2; goal.b = t; goal.z = 1; mark(b); };
+    $('moves').onclick = e => { const b = e.target.closest('button'); if (!b) return; move(b.dataset.m); $('moves').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); };
+    const toggle = b => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); return on; };
+    $('wire').onclick = () => { const on = toggle($('wire')); root.traverse(o => { if (o.isMesh) o.material.wireframe = on; }); };
+    let names = true; $('names').onclick = () => { names = toggle($('names')); };
+
+    // 部位名: 左右の余白に並べ、引き出し線でつなぐ
+    const tags = parts.map(p => { const s = document.createElement('span'), b = document.createElement('b'), i = document.createElement('i'); b.textContent = p.name; i.textContent = p.note; s.append(b, i); $('tags').append(s); return s; });
+    const P = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Quaternion();
+    function label(w, h) {
+      const small = w < 560, side = { l: [], r: [] }; let svg = '';
+      parts.forEach((p, i) => {
+        P.copy(p.pos); p.node.localToWorld(P); D.copy(p.dir).applyQuaternion(p.node.getWorldQuaternion(Q));
+        const facing = D.lengthSq() === 0 || D.dot(camera.position.clone().sub(P)) > 0; P.project(camera);
+        const x = (P.x + 1) / 2 * w, y = (1 - P.y) / 2 * h, on = names && facing && x > 0 && x < w && y > 0 && y < h;
+        tags[i].style.visibility = on ? 'visible' : 'hidden'; if (on) side[x < w / 2 ? 'l' : 'r'].push({ i, x, y });
+      });
+      while (Math.abs(side.l.length - side.r.length) > 1) { const [a, b] = side.l.length > side.r.length ? [side.l, side.r] : [side.r, side.l]; a.sort((p, q) => Math.abs(q.x - w / 2) - Math.abs(p.x - w / 2)); b.push(a.pop()); }
+      const tall = small ? 26 : 46;
+      for (const k of ['l', 'r']) {
+        const list = side[k].sort((a, b) => a.y - b.y); let y = 10;
+        list.forEach((t, n) => { t.ty = Math.max(y, Math.min(t.y - 18, h - tall * (list.length - n) - 6)); y = t.ty + tall; });
+        for (const t of list) {
+          const el = tags[t.i], pad = small ? 10 : 20, lw = el.offsetWidth, tx = k === 'l' ? pad : w - pad - lw, ex = k === 'l' ? tx + el.firstChild.textContent.length * (small ? 13 : 15) + 6 : tx - 6, ey = t.ty + 9;
+          el.style.transform = `translate(${tx}px,${t.ty}px)`; el.style.left = el.style.top = 0;
+          svg += `<path d="M${ex.toFixed(1)} ${ey.toFixed(1)}L${t.x.toFixed(1)} ${t.y.toFixed(1)}"/><circle cx="${t.x.toFixed(1)}" cy="${t.y.toFixed(1)}" r="4"/>`;
+        }
+      }
+      $('lines').innerHTML = svg;
+    }
+    let last = 0;
+    renderer.setAnimationLoop(t => {
+      const dt = Math.min(.05, (t - last) / 1000); last = t;
+      const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+      const pr = Math.min(devicePixelRatio || 1, 2), size = renderer.getSize(new THREE.Vector2());
+      if (size.x !== w || size.y !== h || renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+      const k = calm ? 1 : 1 - Math.exp(-dt * 9); for (const n of ['a', 'b', 'z']) view[n] += (goal[n] - view[n]) * k;
+      const dist = 13.5 * view.z * Math.max(1, (w < 560 ? 1.5 : 1.7) / camera.aspect);
+      camera.position.setFromSphericalCoords(dist, view.b, view.a).add(target); camera.lookAt(target);
+      floor.visible = camera.position.y > .1;
+      mixer.update(dt); scene.updateMatrixWorld(); camera.updateMatrixWorld(); label(w, h); renderer.render(scene, camera);
+    });
+    mark($('views').querySelector('button')); $('wait').remove();
+  };
+  // 案内文を先に描いてから組み立てる
+  requestAnimationFrame(() => setTimeout(() => { try { start(); } catch (e) { console.error(e); fail(); } }, 30));
+}

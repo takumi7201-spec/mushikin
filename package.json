@@ -1,0 +1,11 @@
+{
+  "name": "juekibanzuke",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "export": "node tools/export-glb.mjs"
+  },
+  "devDependencies": {
+    "three": "0.159.0"
+  }
+}
