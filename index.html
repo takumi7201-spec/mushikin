@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>樹液番付</title>
+<meta name="claude:search" content="樹液番付は、甲虫が丸太の上で押し合うオリジナルの対戦アクションゲーム。3匹から1匹を選び、押す・ふんばる・かち上げを使って5匹の相手を落とし、横綱を目指す。夕焼けの森を背景にした横向きの画面。昆虫バトル、虫相撲、beetle sumo game。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Potta+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:#35172b;color:#fff1dc;font:500 16px/1.55 "Zen Kaku Gothic New",sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+h1,h2,.big,#keys b{font-family:"Potta One","Zen Kaku Gothic New",sans-serif;font-weight:400;line-height:1.1;margin:0}
+[hidden],.menu #hud,.menu #keys{display:none!important}
+.menu{grid-template-rows:minmax(0,1fr)}
+#hud{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:12px;padding:10px 16px;align-items:center}
+#hud p{margin:0 0 4px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud>div:last-child{text-align:right}
+.bar{height:14px;border-radius:7px;background:#1f0b1a;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:#ffd166;border-radius:7px}
+#hud>div:last-child .bar i{margin-left:auto}
+.bar.weak i{background:#ff4d4d}
+#clock{font-size:30px;text-align:center}
+#stage{position:relative;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#tools{position:absolute;right:12px;top:10px;display:flex;gap:8px;z-index:3}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:12px;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#tools button{background:#35172bcc;padding:0 14px;font-weight:700}
+#keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 16px max(12px,env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
+#keys button{min-height:72px;padding:6px;touch-action:none;background:#6d2f45;box-shadow:0 5px 0 #1f0b1a}
+#keys button.on{transform:translateY(4px);box-shadow:0 1px 0 #1f0b1a}
+#keys b{display:block;font-size:20px}#keys span{font-size:13px}
+#lift{background:#c8323c!important}
+#panel{position:absolute;inset:0;z-index:2;overflow:auto;display:grid;align-content:center;justify-items:center;gap:14px;padding:62px 16px 20px;background:#35172bd9;text-align:center}
+#panel h1{font-size:clamp(38px,8vw,52px)}#panel h2{font-size:32px}
+#panel p{text-wrap:balance;margin:0;max-width:34em}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(100%,820px)}
+.row button{background:#fff1dc;color:#35172b;padding:12px;display:grid;gap:4px;align-content:start}
+.row button:hover{background:#ffd166}
+.row canvas{width:100%;aspect-ratio:1.6}
+.row b{font-size:17px}.row span{font-size:14px}
+.stat{display:grid;grid-template-columns:4.5em minmax(0,1fr);align-items:center;font-size:13px;text-align:left}
+.stat i{height:8px;background:#c8323c;border-radius:4px}
+.go{background:#c8323c;padding:10px 28px;font-weight:700;font-size:18px}
+@media(max-width:560px){#panel{align-content:start}.row{grid-template-columns:minmax(0,1fr);gap:8px}.row .pick{grid-template-columns:110px minmax(0,1fr);text-align:left;column-gap:12px;padding:8px 12px}.pick canvas{grid-row:1/7;align-self:center}}
+@media(max-height:560px){#keys button{min-height:50px}#keys span{display:none}}
+</style></head><body>
+<div id="hud"><div><p id="nameA">あなた</p><div class="bar" id="barA"><i></i></div></div><div class="big" id="clock">45</div><div><p id="nameB">相手</p><div class="bar" id="barB"><i></i></div></div></div>
+<main id="stage"><canvas id="cv" role="img" aria-label="丸太の上で押し合う2匹の甲虫"></canvas>
+<div id="tools"><button id="pause">一時停止</button><button id="sound" aria-pressed="false">音 オフ</button></div>
+<section id="panel" aria-live="polite"></section></main>
+<div id="keys"><button id="push"><b>押す</b><span>長押し・→キー</span></button><button id="brace"><b>ふんばる</b><span>長押し・↓キー</span></button><button id="lift"><b>かち上げ</b><span>タップ・Space</span></button></div>
+<script src="logic.js"></script><script src="beetles.js"></script><script src="main.js"></script>
+</body></html>
