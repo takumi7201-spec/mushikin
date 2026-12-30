@@ -71,6 +71,12 @@ const SIZES = {
     "weapon": 3.4,
     "leg": 4.5,
     "height": 1.8
+  },
+  "gohon": {
+    "length": 8.6,
+    "weapon": 3.2,
+    "leg": 4.5,
+    "height": 3
   }
 };
 if (typeof module !== 'undefined') module.exports = SIZES;

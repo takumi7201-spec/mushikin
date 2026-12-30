@@ -1,6 +1,6 @@
 // 札に載せる寸法(cm)を、静止した姿勢の3Dモデルから測る
 const THREE = require('../node_modules/three/build/three.cjs');
-const FILES = { kabuto: 'kabuto3d', noko: 'nokogiri3d', ougon: 'ougon3d', golofa: 'golofa3d', hercules: 'hercules3d', niji: 'nijiiro3d', caucasus: 'caucasus3d', giraffa: 'giraffa3d', elephas: 'elephas3d', miyama: 'miyama3d', goliath: 'goliath3d', palawan: 'palawan3d' };
+const FILES = { kabuto: 'kabuto3d', noko: 'nokogiri3d', ougon: 'ougon3d', golofa: 'golofa3d', hercules: 'hercules3d', niji: 'nijiiro3d', caucasus: 'caucasus3d', giraffa: 'giraffa3d', elephas: 'elephas3d', miyama: 'miyama3d', goliath: 'goliath3d', palawan: 'palawan3d', gohon: 'gohon3d' };
 function measure(id) {
   const model = require(`../models/${FILES[id]}.js`).build(THREE, { detail: .5 }), v = new THREE.Vector3(); model.root.updateMatrixWorld(true);
   const each = (test, f) => model.root.traverse(o => { if (!o.isMesh || !test(o.name)) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) f(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld)); });

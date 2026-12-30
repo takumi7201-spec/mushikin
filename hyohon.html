@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>甲虫の立体標本</title>
-<meta name="claude:search" content="カブトムシ、ノコギリクワガタ、オウゴンオニクワガタ、ゴロファ・ポルテリ、ヘラクレスオオカブト、ニジイロクワガタ、コーカサスオオカブト、ギラファノコギリクワガタ、エレファスゾウカブト、ミヤマクワガタ、ゴライアスオオツノハナムグリ、パラワンオオヒラタクワガタ(いずれもオス)の3Dモデルを回して観察するページ。つやのある精細版と、樹皮の台に立つローポリ版(PS1風)を切り替えて見比べられる。回転、拡大縮小、部位名の表示、歩く動きや戦う動きつき。背景は樹液色の黄色で、オウゴンオニクワガタは深緑、ゴロファは竹の若葉色、ヘラクレスは霧の淡い青、ニジイロクワガタは薄紅、コーカサスは夕焼けの橙、ギラファは藤色、ゴライアスは空色、パラワンは海の青緑。昆虫標本、low poly retro beetle model viewer。">
+<meta name="claude:search" content="カブトムシ、ノコギリクワガタ、オウゴンオニクワガタ、ゴロファ・ポルテリ、ヘラクレスオオカブト、ニジイロクワガタ、コーカサスオオカブト、ギラファノコギリクワガタ、エレファスゾウカブト、ミヤマクワガタ、ゴライアスオオツノハナムグリ、パラワンオオヒラタクワガタ、ゴホンヅノカブト(いずれもオス)の3Dモデルを回して観察するページ。つやのある精細版と、樹皮の台に立つローポリ版(PS1風)を切り替えて見比べられる。回転、拡大縮小、部位名の表示、歩く動きや戦う動きつき。背景は樹液色の黄色で、オウゴンオニクワガタは深緑、ゴロファは竹の若葉色、ヘラクレスは霧の淡い青、ニジイロクワガタは薄紅、コーカサスは夕焼けの橙、ギラファは藤色、ゴライアスは空色、パラワンは海の青緑、ゴホンヅノは合歓の花の桃色。昆虫標本、low poly retro beetle model viewer。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Potta+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <style>
@@ -11,8 +11,8 @@ html,body{height:100%}
 body{margin:0;color-scheme:light;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Zen Kaku Gothic New",sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
 header{padding:16px 20px 0;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:start;justify-content:space-between}
 header div{flex:1 1 min(100%,480px)}
-nav{display:flex;flex-wrap:wrap;gap:6px}
-nav button{background:var(--tab);color:var(--ink)}
+nav{display:flex;flex-wrap:wrap;gap:5px}
+nav button{background:var(--tab);color:var(--ink);padding:0 9px;font-size:13.5px;min-height:38px}
 nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 h1{font:400 clamp(32px,6vw,46px)/1.05 "Potta One",sans-serif;margin:0}
 header p{margin:6px 0 0;max-width:44em}
@@ -33,11 +33,11 @@ button{font:inherit;font-weight:700;color:inherit;background:#54261a;border:0;bo
 button[aria-pressed=true]{background:#f0c94f;color:#2a100a}
 [hidden]{display:none!important}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-@media(max-width:560px){#tags i{display:none}#tags b{font-size:13px}footer{padding-inline:12px;gap:8px}button{padding:0 11px}header p{font-size:15px}header div{max-width:100%}nav{gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-20px;padding:3px 20px}nav button{flex:none;padding:0 10px;font-size:14px}}
+@media(max-width:560px){#tags i{display:none}#tags b{font-size:13px}footer{padding-inline:12px;gap:8px}button{padding:0 11px}header p{font-size:15px}header div{max-width:100%}nav{gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-20px;padding:3px 20px}nav button{flex:none;padding:0 10px;font-size:14px;min-height:44px}}
 #tags i{font-style:normal}
 </style></head><body>
 <header><div><h1 id="title">カブトムシ</h1><p><span id="size"></span>。ドラッグで回転、ホイールかピンチで拡大。<span id="count"></span></p></div>
-<nav id="bugs" aria-label="虫を選ぶ"><button data-b="kabuto">カブトムシ</button><button data-b="noko">ノコギリクワガタ</button><button data-b="ougon">オウゴンオニクワガタ</button><button data-b="golofa">ゴロファ・ポルテリ</button><button data-b="hercules">ヘラクレスオオカブト</button><button data-b="niji">ニジイロクワガタ</button><button data-b="caucasus">コーカサスオオカブト</button><button data-b="giraffa">ギラファノコギリクワガタ</button><button data-b="elephas">エレファスゾウカブト</button><button data-b="miyama">ミヤマクワガタ</button><button data-b="goliath">ゴライアスオオツノハナムグリ</button><button data-b="palawan">パラワンオオヒラタクワガタ</button></nav></header>
+<nav id="bugs" aria-label="虫を選ぶ"><button data-b="kabuto">カブトムシ</button><button data-b="noko">ノコギリクワガタ</button><button data-b="ougon">オウゴンオニクワガタ</button><button data-b="golofa">ゴロファ・ポルテリ</button><button data-b="hercules">ヘラクレスオオカブト</button><button data-b="niji">ニジイロクワガタ</button><button data-b="caucasus">コーカサスオオカブト</button><button data-b="giraffa">ギラファノコギリクワガタ</button><button data-b="elephas">エレファスゾウカブト</button><button data-b="miyama">ミヤマクワガタ</button><button data-b="goliath">ゴライアスオオツノハナムグリ</button><button data-b="palawan">パラワンオオヒラタクワガタ</button><button data-b="gohon">ゴホンヅノカブト</button></nav></header>
 <main id="stage"><canvas id="cv" tabindex="0" aria-label="甲虫の3Dモデル。矢印キーで回転、プラスとマイナスで拡大縮小"></canvas><svg id="lines" aria-hidden="true"></svg><div id="tags"></div><div id="wait" role="status">モデルを組み立てています…</div></main>
 <footer>
 <fieldset id="models"><legend>モデル</legend><button data-k="hi">精細</button><button data-k="ps1">PS1風</button></fieldset>
@@ -69,8 +69,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <script src="models/miyama3d.js"></script>
 <script src="models/goliath3d.js"></script>
 <script src="models/palawan3d.js"></script>
+<script src="models/gohon3d.js"></script>
 <script src="models/miyama-ps1.js"></script>
 <script src="models/goliath-ps1.js"></script>
 <script src="models/palawan-ps1.js"></script>
+<script src="models/gohon-ps1.js"></script>
 <script src="viewer.js"></script>
 </body></html>
