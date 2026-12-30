@@ -1,13 +1,13 @@
 {
   const $ = id => document.getElementById(id), stage = $('stage'), cv = $('cv'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fail = () => { $('wait').textContent = '3D表示を開始できませんでした。通信環境か、ブラウザのWebGL設定を確認してください。'; };
-  const BUGS = { kabuto: { hi: Kabuto3D, ps1: KabutoPS1 }, noko: { hi: Nokogiri3D, ps1: NokogiriPS1 }, ougon: { hi: Ougon3D, ps1: OugonPS1 }, golofa: { hi: Golofa3D, ps1: GolofaPS1 } };
+  const BUGS = { kabuto: { hi: Kabuto3D, ps1: KabutoPS1 }, noko: { hi: Nokogiri3D, ps1: NokogiriPS1 }, ougon: { hi: Ougon3D, ps1: OugonPS1 }, golofa: { hi: Golofa3D, ps1: GolofaPS1 }, hercules: { hi: Hercules3D, ps1: HerculesPS1 } };
   const start = () => {
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const camera = new THREE.PerspectiveCamera(30, 1, .1, 80);
     const hiScene = bug => {
-      const scene = new THREE.Scene(), model = bug.hi.build(THREE, { detail: .75 }); scene.add(model.root);
+      const scene = new THREE.Scene(), model = bug.hi.build(THREE, { detail: .75 }); model.root.scale.setScalar(1); scene.add(model.root); // どの虫も同じくらいの大きさで見せる
 
       // 映り込み用の環境: 上の大きな面光源と、周囲の黄色い反射
       const env = new THREE.Scene(); const page = model.spec.page || {}; env.background = new THREE.Color(...(page.sky || [.42, .34, .2]));
@@ -23,7 +23,8 @@
 
     // PS1風: 240本相当の小さな画面に描き、最近傍で引き伸ばす
     const loScene = bug => {
-      const scene = new THREE.Scene(), model = bug.ps1.build(THREE), skin = PS1Kit.material(THREE, model.map), base = PS1Kit.ground(THREE, model.spec.shadow, model.spec.ground);
+      const scene = new THREE.Scene(), model = bug.ps1.build(THREE); model.root.scale.setScalar(1);
+      const skin = PS1Kit.material(THREE, model.map), base = PS1Kit.ground(THREE, model.spec.shadow, model.spec.ground);
       model.root.traverse(o => { if (o.isMesh) o.material = skin; }); scene.add(model.root, base.group);
       return { ...model, scene, floor: base.group, skins: [skin, base.mat] };
     };

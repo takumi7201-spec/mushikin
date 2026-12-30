@@ -35,7 +35,7 @@ module.exports = (Hi, PS1) => {
   });
   test(`${Hi.spec.name}: 動きは床に潜らず、始点と終点がつながる`, () => {
     for (const { root, pose, animations } of [hi, lo]) {
-      for (const name of ['idle', 'walk', 'lift']) for (let i = 0; i < 16; i++) { pose(name, i / 16); const y = measure(root).min.y; assert.ok(y > -.12 && y < .15, `${name} ${i}: ${y}`); }
+      for (const name of ['idle', 'walk', 'lift']) for (let i = 0; i < 16; i++) { pose(name, i / 16); const y = measure(root).min.y / (Hi.spec.scale || 1); assert.ok(y > -.12 && y < .15, `${name} ${i}: ${y}`); }
       for (const c of animations) for (const t of c.tracks) {
         assert.ok(root.getObjectByName(t.name.split('.')[0]), t.name);
         const n = t.getValueSize(), a = t.values, end = a.length - n; let d = 0, e = 0;

@@ -2,25 +2,12 @@
 // 寸法は標本画像(真上・斜め・真横)を測って合わせた。角の先から腹端までを約6.5cmとする
 const Golofa3D = (() => {
   const Kit = typeof module !== 'undefined' ? require('./kit.js') : BeetleKit;
-  const { clamp, step, smin, ell, cone, chain, blend, both, smooth, mesh, SIDES } = Kit;
+  const { clamp, step, smin, ell, cone, chain, blend, both, smooth, tube, mesh, SIDES } = Kit;
   // 角の中心線 [x, y, z, 太さ]。頭角は前へ伸びて後ろへ反り返り、胸角はほぼ垂直に立って先が前へ曲がる
   const HEADHORN = [[0, .84, 1.92, .125], [0, .9, 2.1, .105], [0, 1.16, 2.6, .086], [0, 1.49, 2.97, .076], [0, 1.83, 3.27, .076], [0, 2.19, 3.48, .073], [0, 2.58, 3.6, .06], [0, 2.77, 3.61, .044], [0, 2.89, 3.56, .018]];
   const BACKHORN = [[0, 1.95, 1.34, .16], [0, 2.18, 1.43, .125], [0, 2.43, 1.525, .09], [0, 2.84, 1.71, .068], [0, 3.21, 1.92, .062], [0, 3.52, 2.15, .057], [0, 3.77, 2.39, .05], [0, 3.84, 2.52, .038], [0, 3.8, 2.65, .016]];
   // 中心線の上の点と、後ろ上向きの法線。t は 0(付け根)〜1(先)
   const along = (line, t) => { const i = Math.min(line.length - 2, Math.floor(t * (line.length - 1))), f = t * (line.length - 1) - i, a = line[i], b = line[i + 1], d = [b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d); return { p: a.map((v, k) => v + (b[k] - v) * f), n: [0, d[1] / l, -d[0] / l], d: [0, d[0] / l, d[1] / l] }; };
-  // 中心線に沿う丸い管。折れ目が見えないよう細かく取り、粗く探してから近くだけを調べる
-  const tube = line => {
-    const q = smooth(line, 48), n = q.length, d2 = (i, x, y, z) => (x - q[i][0]) ** 2 + (y - q[i][1]) ** 2 + (z - q[i][2]) ** 2;
-    return (x, y, z) => {
-      let b = 0, m = 1e9; for (let i = 0; i < n; i += 12) { const d = d2(i, x, y, z); if (d < m) { m = d; b = i; } }
-      const from = Math.max(0, b - 12), to = Math.min(n - 1, b + 12); for (let i = from; i <= to; i++) { const d = d2(i, x, y, z); if (d < m) { m = d; b = i; } }
-      let best = 1e9; for (const i of [b - 1, b]) if (i >= 0 && i < n - 1) {
-        const a = q[i], c = q[i + 1], e = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], t = clamp(((x - a[0]) * e[0] + (y - a[1]) * e[1] + (z - a[2]) * e[2]) / (e[0] ** 2 + e[1] ** 2 + e[2] ** 2));
-        best = Math.min(best, Math.hypot(x - a[0] - e[0] * t, y - a[1] - e[1] * t, z - a[2] - e[2] * t) - a[3] - (c[3] - a[3]) * t);
-      }
-      return best;
-    };
-  };
   const spec = {
     id: 'golofa', name: 'ゴロファ・ポルテリ', size: 'オス、角の先から腹端まで約6.5cm', liftName: '払ってはね上げる',
     view: { target: [0, 1.45, 1.15], dist: 18 }, shadow: [1.6, 2.9], ground: 6,

@@ -47,6 +47,23 @@ const BeetleKit = (() => {
     return [...o, p[p.length - 1]];
   };
 
+  // 中心線 [x, y, z, 半径, 横の半径(省くと円)] に沿う滑らかな管。YZ面内の曲線向け。粗く探してから近くだけを調べる
+  const tube = line => {
+    const q = smooth(line, 48), n = q.length, d2 = (i, x, y, z) => (x - q[i][0]) ** 2 + (y - q[i][1]) ** 2 + (z - q[i][2]) ** 2;
+    return (x, y, z) => {
+      let b = 0, m = 1e9; for (let i = 0; i < n; i += 12) { const d = d2(i, x, y, z); if (d < m) { m = d; b = i; } }
+      const from = Math.max(0, b - 12), to = Math.min(n - 1, b + 12); for (let i = from; i <= to; i++) { const d = d2(i, x, y, z); if (d < m) { m = d; b = i; } }
+      let best = 1e9; for (const i of [b - 1, b]) if (i >= 0 && i < n - 1) {
+        const a = q[i], c = q[i + 1], e = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], t = clamp(((x - a[0]) * e[0] + (y - a[1]) * e[1] + (z - a[2]) * e[2]) / (e[0] ** 2 + e[1] ** 2 + e[2] ** 2));
+        const X = x - a[0] - e[0] * t, Y = y - a[1] - e[1] * t, Z = z - a[2] - e[2] * t, r = a[3] + (c[3] - a[3]) * t;
+        if (a.length < 5) { best = Math.min(best, Math.hypot(X, Y, Z) - a[3] - (c[3] - a[3]) * t); continue; }
+        const rx = a[4] + (c[4] - a[4]) * t, v = Math.hypot(Y, Z), A = Math.hypot(X / rx, v / r), B = Math.hypot(X / rx / rx, v / r / r);
+        best = Math.min(best, B < 1e-9 ? -Math.min(r, rx) : A * (A - 1) / B);
+      }
+      return best;
+    };
+  };
+
   // ---- 距離関数からメッシュへ (surface nets) ----
   function mesh(f, lo, hi, h) {
     const n = lo.map((v, i) => Math.ceil((hi[i] - v) / h) + 1), [nx, ny, nz] = n, v = new Float32Array(nx * ny * nz).fill(9);
@@ -118,7 +135,7 @@ const BeetleKit = (() => {
     const { HEAD, HINGE, FEELER, JAW, LEGS } = spec;
     const V = (x, y, z) => new THREE.Vector3(x, y, z), dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), sub = (a, b) => a.map((v, i) => v - b[i]), rig = [];
     const node = (name, parent, p = [0, 0, 0]) => { const g = new THREE.Group(); g.name = name; g.position.set(...p); parent.add(g); return g; };
-    const root = new THREE.Group(); root.name = spec.id;
+    const root = new THREE.Group(); root.name = spec.id; if (spec.scale) root.scale.setScalar(spec.scale); // 大きい虫は標準の大きさで作り、倍率で実寸にする
     const body = node('body', root), head = node('head', body, HEAD), elytra = {}, antennae = {}, jaws = {};
     for (const [s, n] of SIDES) {
       elytra[n] = node('elytron_' + n, body, mirror(HINGE, s));
@@ -127,14 +144,15 @@ const BeetleKit = (() => {
       for (const L of LEGS) {
         const l1 = dist(L.H, L.K), l2 = dist(L.K, L.A), l3 = dist(L.A, L.T), tag = `${L.id}_${n}`, m = p => V(p[0] * s, p[1], p[2]);
         const f = node('femur_' + tag, body, [L.H[0] * s, L.H[1], L.H[2]]), t = node('tibia_' + tag, f, [0, 0, l1]), r = node('tarsus_' + tag, t, [0, 0, l2]);
-        rig.push({ tag, id: L.id, f, t, r, l1, l2, l3, H: m(L.H), A: m(L.A), T: m(L.T), pole: m(L.K).sub(m(L.H).add(m(L.A)).multiplyScalar(.5)).normalize(), group: (L.id === 'mid') === (s > 0) ? 1 : 0 });
+        rig.push({ tag, id: L.id, f, t, r, l1, l2, l3, H: m(L.H), A: m(L.A), T: m(L.T), air: L.air && L.air.map(m), pole: m(L.K).sub(m(L.H).add(m(L.A)).multiplyScalar(.5)).normalize(), group: (L.id === 'mid') === (s > 0) ? 1 : 0 });
       }
     }
 
     const frame = (dir, up) => { const z = dir.clone().normalize(), x = up.clone().cross(z).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z)); };
-    function plant(leg, offset) { // 足先の位置から腿節・脛節・符節の角度を逆算
+    function plant(leg, offset, air = 0) { // 足先の位置から腿節・脛節・符節の角度を逆算
       const inv = body.quaternion.clone().invert(), toBody = p => p.clone().sub(body.position).applyQuaternion(inv);
-      const A = toBody(leg.A.clone().add(offset)), T = toBody(leg.T.clone().add(offset)), H = leg.H, d = A.clone().sub(H), len = Math.min(d.length(), (leg.l1 + leg.l2) * .999), dir = d.normalize();
+      const A = toBody(leg.A.clone().add(offset)), T = toBody(leg.T.clone().add(offset)); if (air) { A.lerp(leg.air[0], air); T.lerp(leg.air[1], air); }
+      const H = leg.H, d = A.clone().sub(H), len = Math.min(d.length(), (leg.l1 + leg.l2) * .999), dir = d.normalize();
       const a = (leg.l1 ** 2 - leg.l2 ** 2 + len ** 2) / 2 / len, up = leg.pole.clone().addScaledVector(dir, -leg.pole.dot(dir)).normalize();
       const K = H.clone().addScaledVector(dir, a).addScaledVector(up, Math.sqrt(Math.max(0, leg.l1 ** 2 - a * a))), end = H.clone().addScaledVector(dir, len);
       const qf = frame(K.clone().sub(H), leg.pole), qt = frame(end.clone().sub(K), leg.pole), qr = frame(T.sub(A), V(0, 1, 0).applyQuaternion(inv));
@@ -143,14 +161,14 @@ const BeetleKit = (() => {
     const PI2 = Math.PI * 2, center = V(0, 1, -.6), still = V(0, 0, 0), ease = t => { t = clamp(t); return t * t * (3 - 2 * t); };
     const feelers = [antennae.L, antennae.R];
     function pose(name, t) { // t は 0〜1
-      const m = { pitch: 0, y: 0, nod: 0, roll: 0, jaw: 0 }, w = Math.sin(t * PI2); let feet = () => still;
+      const m = { pitch: 0, y: 0, nod: 0, roll: 0, jaw: 0 }, w = Math.sin(t * PI2); let feet = () => still, air = 0; // air: L.air のある脚を床から離し、体に対する位置 [足首, 足先] へ伸ばす割合
       if (name === 'idle') { m.y = .025 * w; m.nod = .03 * Math.sin(t * PI2 + 1); m.jaw = .04 * w; }
       if (name === 'walk') {
         m.y = .02 * Math.cos(t * PI2 * 2); m.roll = .02 * w; m.nod = .03 * Math.sin(t * PI2 * 2);
         feet = leg => { const p = (t + leg.group * .5) % 1; return p < .5 ? V(0, 0, .36 - p * 1.44) : V(0, .34 * Math.sin((p - .5) * PI2), -.36 + (p - .5) * 1.44); };
       }
       if (name === 'lift') { // 虫ごとの戦う動き。reach があれば前脚の足先も動かす [外, 上, 前]
-        Object.assign(m, spec.lift(t, ease));
+        Object.assign(m, spec.lift(t, ease)); air = m.air || 0;
         if (spec.reach) { const [x, y, z] = spec.reach(t, ease); feet = leg => leg.id === 'fore' ? V(x * Math.sign(leg.A.x), y, z) : still; }
       }
       body.quaternion.setFromEuler(new THREE.Euler(m.pitch, 0, m.roll));
@@ -158,7 +176,7 @@ const BeetleKit = (() => {
       head.rotation.set(m.nod, 0, 0);
       if (JAW) { jaws.L.rotation.set(0, m.jaw, 0); jaws.R.rotation.set(0, -m.jaw, 0); }
       feelers.forEach((a, i) => a.rotation.set(.12 * Math.sin(t * PI2 + i), .1 * Math.sin(t * PI2 * 2 + i * 2) * (i ? -1 : 1), 0));
-      rig.forEach(leg => plant(leg, feet(leg)));
+      rig.forEach(leg => plant(leg, feet(leg), leg.air ? air : 0));
     }
     // 他のツールでも使えるキーフレームに変換する
     function clip(name, seconds, n) {
@@ -166,7 +184,7 @@ const BeetleKit = (() => {
       for (let i = 0; i <= n; i++) { pose(name, i / n); times.push(i / n * seconds); moving.forEach((o, j) => { const a = o.quaternion.clone(), b = q[j]; if (b.length && a.x * b.at(-4) + a.y * b.at(-3) + a.z * b.at(-2) + a.w * b.at(-1) < 0) a.set(-a.x, -a.y, -a.z, -a.w); b.push(...a.toArray()); }); p.push(...body.position.toArray()); }
       return new THREE.AnimationClip(name, seconds, [new THREE.VectorKeyframeTrack('body.position', times, p), ...moving.map((o, j) => new THREE.QuaternionKeyframeTrack(o.name + '.quaternion', times, q[j]))]);
     }
-    const animations = [clip('idle', 3, 24), clip('walk', 1.1, 32), clip('lift', 1.5, 45)];
+    const animations = [clip('idle', 3, 24), clip('walk', 1.1, 32), clip('lift', spec.liftTime || 1.5, Math.round((spec.liftTime || 1.5) * 30))];
     pose('rest', 0);
     // 部位名を指す点。胴・頭・アゴは立ち姿での位置、脚は関節の局所位置で書く
     const spots = { body: [body, [0, 0, 0]], head: [head, HEAD], jaw: [jaws.L, JAW] };
@@ -211,22 +229,22 @@ const BeetleKit = (() => {
     function elytra(paint) {
       const surface = wing(spec.wing);
       for (const [s, n] of SIDES) {
-        const M = Math.round(72 * detail), N = Math.round(100 * detail), aMax = Math.PI / 2 + .32;
+        const [gm, gn] = spec.wing.grid || [72, 100], M = Math.round(gm * detail), N = Math.round(gn * detail), aMax = Math.PI / 2 + .32;
         const geo = sheet(M, N, (i, j) => {
           const u = 1 - (1 - i) ** 1.9, inner = j > .8, q = inner ? (1 - j) / .2 : j / .8, a = aMax * (1 - Math.cos(Math.PI * q)) / 2, p = surface(Math.min(u, .9995), a);
           if (inner) { const d = .045; p[0] = Math.max(.004, p[0] - d * Math.sin(a)); p[1] -= d * Math.max(0, Math.cos(a)); }
           return [p[0] * s, p[1], p[2]];
         }, true);
         if (s > 0) for (let i = 0; i < geo.idx.length; i += 3) [geo.idx[i], geo.idx[i + 1]] = [geo.idx[i + 1], geo.idx[i]];
-        make('elytron_shell_' + n, geo, shell, (x, y, z) => paint(Math.abs(x), y, z), k.elytra[n], mirror(spec.HINGE, s));
+        make('elytron_shell_' + n, geo, shell, (x, y, z) => paint(Math.abs(x), y, z, s), k.elytra[n], mirror(spec.HINGE, s));
       }
     }
     // 小楯板: 前翅の付け根にはさまる三角の板
-    function scutellum({ z: Z, y: Y, w: W, len, rise = .05, fine = .55, outline = t => 1 - t, ink = () => COL.deep }) { // outline: 前(0)から後ろ(1)への半幅の割合
+    function scutellum({ z: Z, y: Y, w: W, len, rise = .05, bend = 1, fine = .55, outline = t => 1 - t, ink = () => COL.deep }) { // outline: 前(0)から後ろ(1)への半幅の割合。bend: 1より小さいと、上翅の肩に沿って丸く上がる
       make('scutellum', mesh((x, y, z) => {
         const t = (Z - z) / len, w = W * outline(clamp(t)) + .015;
-        return Math.max(Math.abs(x) - w, Math.abs(z - Z + len / 2) - len / 2 - .02, Math.abs(y - Y - .045 - rise * clamp(t) + x * x * .5) - .045) * .8 - .02;
-      }, [-W - .12, Y - .2, Z - len - .09], [W + .12, Y + .25, Z + .35], h * fine), shell, (x, y, z) => ink(x, clamp((Z - z) / len)), k.body);
+        return Math.max(Math.abs(x) - w, Math.abs(z - Z + len / 2) - len / 2 - .02, Math.abs(y - Y - .045 - rise * clamp(t) ** bend + x * x * .5) - .045) * .8 - .02;
+      }, [-W - .12, Y - .2, Z - len - .09], [W + .12, Y + (bend < 1 ? rise + .2 : .25), Z + .35], h * fine), shell, (x, y, z) => ink(x, clamp((Z - z) / len)), k.body);
     }
     // 脚: 腿節・脛節・符節。局所座標は +Z が先端、+Y が外側。色は (外側への高さ, 根元からの割合, 脚の種類) で決める
     // L.shin: 脛節の太さ4点。spec.tarsus か L.tarsus: 符節の節目の位置(符節の長さに対する割合)
@@ -254,6 +272,6 @@ const BeetleKit = (() => {
     }
     return { k, h, COL, shell, mix, make, hairs, rnd, eye, elytra, scutellum, legs };
   }
-  return { clamp, step, smin, ell, cone, chain, blend, both, rbox, hornShaft, smooth, mesh, mirror, SIDES, wing, grab, skeleton, studio };
+  return { clamp, step, smin, ell, cone, chain, blend, both, rbox, hornShaft, smooth, tube, mesh, mirror, SIDES, wing, grab, skeleton, studio };
 })();
 if (typeof module !== 'undefined') module.exports = BeetleKit;
