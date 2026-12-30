@@ -23,7 +23,7 @@
 
     // PS1風: 240本相当の小さな画面に描き、最近傍で引き伸ばす
     const loScene = bug => {
-      const scene = new THREE.Scene(), model = bug.ps1.build(THREE), skin = PS1Kit.material(THREE, model.map), base = PS1Kit.ground(THREE, model.spec.shadow);
+      const scene = new THREE.Scene(), model = bug.ps1.build(THREE), skin = PS1Kit.material(THREE, model.map), base = PS1Kit.ground(THREE, model.spec.shadow, model.spec.ground);
       model.root.traverse(o => { if (o.isMesh) o.material = skin; }); scene.add(model.root, base.group);
       return { ...model, scene, floor: base.group, skins: [skin, base.mat] };
     };

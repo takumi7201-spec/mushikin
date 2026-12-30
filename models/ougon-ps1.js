@@ -22,8 +22,10 @@ const OugonPS1 = (() => {
     put('abdomen', new Part().loft('belly', [under(.45, .88, .48), under(-.3, 1.06, .52), under(-1.35, 1.1, .5), under(-2.25, .86, .36), under(-2.85, .3, .1)], { close: false, inner: c => [0, 1.45, c[2]] }), k.body);
 
     put('pronotum', new Part().loft('pro', [[.32, .98, .6], [.9, 1.14, .69], [1.42, 1.0, .53], [1.6, .74, .36]].map(([z, x, t]) => ring(8, z, x, t, t * .7, 1.12, -Math.PI / 2, .74)), { caps: [true, true] }), k.body);
-    const y = 1.9, sc = new Part(), P = [[-.18, y - .08, .42], [.18, y - .08, .42], [0, y + .02, .12]];
-    sc.tri(P, [sc.uv('horn', .1, .6), sc.uv('horn', .6, .6), sc.uv('horn', .3, .3)], [0, 0, 0]); put('scutellum', sc, k.body);
+    // 小楯板: 後ろの丸い金色の板。縁を暗くする
+    const y = 1.89, sc = new Part(), rim = [[-.21, .4], [-.17, .17], [0, .04], [.17, .17], [.21, .4]].map(([x, z]) => [x, y - .5 * x * x, z]);
+    for (let i = 0; i < 4; i++) sc.tri([[0, y + .03, .3], rim[i], rim[i + 1]], [sc.uv('horn', .12, .05), sc.uv('horn', .3, .6), sc.uv('horn', .3, .6)], [0, 0, .2]);
+    put('scutellum', sc, k.body);
 
     // 頭: 前の角が張り出す
     const face = new Part(HEAD).loft('pro', [[1.38, .66, .36], [1.8, .91, .43], [2.2, .9, .33], [2.36, .52, .12]].map(([z, x, t]) => ring(8, z, x, t, t * .85, 1.09, -Math.PI / 2, .7)), { caps: [false, true], v: [.1, .92] });
@@ -42,7 +44,7 @@ const OugonPS1 = (() => {
       ant.limb('horn', [[1.44 * s, 1.05, 2.3, .045], [1.44 * s, 1.07, 2.7, .05]], 3, { v: [.7, .8] }).limb('horn', [[1.44 * s, 1.07, 2.66, .05], [1.41 * s, 1.075, 2.82, .12], [1.43 * s, 1.085, 3.0, 0]], 4, { v: [.6, .8] });
       put('antenna_shell_' + n, ant, k.antennae[n]);
     }
-    put('head_shell', face, k.head); elytra(); legs();
+    put('head_shell', face, k.head); elytra(); legs({ femur: [0, .3], tibia: [.05, .35], spike: [.75, 1], foot: [.8, 1] });
     return k;
   }
   return { build, spec, PAINT };

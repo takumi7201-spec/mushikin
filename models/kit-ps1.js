@@ -29,8 +29,8 @@ const PS1Kit = (() => {
       const o = n[0] * (m[0] - inner[0]) + n[1] * (m[1] - inner[1]) + n[2] * (m[2] - inner[2]) < 0 ? [0, 2, 1] : [0, 1, 2];
       for (const i of o) { this.p.push(...pts[i].map((v, k) => v - this.o[k])); this.t.push(...uvs[i]); }
     }
-    leaf(name, pts) { // 裏表とも見える薄い三角
-      const c = mid(pts), uvs = [this.uv(name, .2, .1), this.uv(name, .8, .1), this.uv(name, .5, .9)], e = pts[1].map((v, i) => v - pts[0][i]), f = pts[2].map((v, i) => v - pts[0][i]);
+    leaf(name, pts, v = [.1, .9]) { // 裏表とも見える薄い三角
+      const c = mid(pts), uvs = [this.uv(name, .2, v[0]), this.uv(name, .8, v[0]), this.uv(name, .5, v[1])], e = pts[1].map((v, i) => v - pts[0][i]), f = pts[2].map((v, i) => v - pts[0][i]);
       const n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n);
       for (const s of [1, -1]) this.tri(pts, uvs, c.map((v, i) => v + s * n[i] / l));
     }
@@ -81,15 +81,16 @@ const PS1Kit = (() => {
       const surface = Kit.wing(spec.wing), { ye, z0, len, cuts = [0, .12, .4, .68, .88, .9995] } = spec.wing;
       for (const [s, n] of Kit.SIDES) put('elytron_shell_' + n, new Part(Kit.mirror(spec.HINGE, s)).loft('wing', cuts.map(u => [0, .5, 1.0, 1.5, 1.86].map(a => Kit.mirror(surface(u, a), s))), { close: false, inner: c => [.45 * s, ye - .14, Math.max(z0 - len * .786, Math.min(z0 - .42, c[2]))] }), k.elytra[n]);
     };
-    const legs = () => {
+    // femur・tibia・spike・foot: 色の範囲(脚用の絵の根元0〜先端1)
+    const legs = ({ femur, tibia, spike, foot: sole = [.5, .9] } = {}) => {
       const q = spec.legSize || 1;
       for (const { tag, id, f, t, r, l1, l2, l3 } of k.rig) {
-        const shin = new Part().limb('horn', [[0, 0, -.04, .1 * q], [0, .02, l2, .16 * q]], 4, { flat: .8 }), foot = new Part();
-        put('femur_shell_' + tag, new Part().limb('horn', [[0, 0, -.16, .13 * q], [0, 0, l1 * .45, .23 * q], [0, 0, l1 + .05, .12 * q]], 4, { flat: .8, cap: true }), f);
-        for (const [at, n] of spec.LEGS.find(l => l.id === id).low) shin.leaf('horn', [[0, .05, l2 * at - .16], [0, .05, l2 * at + .02], [0, .1 + n, l2 * at + .09]]);
+        const shin = new Part().limb('horn', [[0, 0, -.04, .1 * q], [0, .02, l2, .16 * q]], 4, { flat: .8, v: tibia }), foot = new Part();
+        put('femur_shell_' + tag, new Part().limb('horn', [[0, 0, -.16, .13 * q], [0, 0, l1 * .45, .23 * q], [0, 0, l1 + .05, .12 * q]], 4, { flat: .8, cap: true, v: femur }), f);
+        for (const [at, n] of spec.LEGS.find(l => l.id === id).low) shin.leaf('horn', [[0, .05, l2 * at - .16], [0, .05, l2 * at + .02], [0, .1 + n, l2 * at + .09]], spike);
         put('tibia_shell_' + tag, shin, t);
-        foot.limb('horn', [[0, 0, 0, .06], [0, 0, l3 * .78, .05]], 3, { v: [.5, .9] });
-        for (const s of [1, -1]) foot.leaf('horn', [[s * .01, .02, l3 * .7], [s * .09, .03, l3 * .76], [s * .15, -.04, l3 * 1.04]]);
+        foot.limb('horn', [[0, 0, 0, .06], [0, 0, l3 * .78, .05]], 3, { v: sole });
+        for (const s of [1, -1]) foot.leaf('horn', [[s * .01, .02, l3 * .7], [s * .09, .03, l3 * .76], [s * .15, -.04, l3 * 1.04]], spike);
         put('tarsus_shell_' + tag, foot, r);
       }
     };
@@ -121,7 +122,7 @@ const PS1Kit = (() => {
   }
 
   // 虫を立たせる樹皮の台(40三角形)。面が大きいので、テクスチャの歪みがよく見える
-  function ground(THREE, shadow) {
+  function ground(THREE, shadow, size = 4.5) {
     const N = 64, px = new Uint8Array(N * N * 4), ramp = ['2b1d16', '3e2b1f', '513a29', '634a35', '775b42'];
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const wave = Math.sin(y / N * Math.PI * 4) * 2.5, crack = Math.abs(((x + wave + (y >> 4) * 5) % 16 + 16) % 16 - 8), l = .75 - (crack < 1.2 ? .6 : 0) - ((y + (x >> 4) * 9) % 32 < 2 ? .4 : 0) - .12 * Math.sin(x * 1.7 + y * .3);
@@ -133,7 +134,7 @@ const PS1Kit = (() => {
     const ring = (q, y) => Array.from({ length: 8 }, (_, i) => { const a = (i + .5) * Math.PI / 4; return [Math.cos(a) * q, y, Math.sin(a) * q]; });
     const tri = (pts, uvs) => { pts.forEach(p => pos.push(...p)); uvs.forEach(t => uv.push(...t)); }, top = p => [p[0] / 3, p[2] / 3];
     const quad = (a, b, c, d, t) => { tri([a, b, c], [t[0], t[1], t[2]]); tri([a, c, d], [t[0], t[2], t[3]]); };
-    const inner = ring(2.3, 0), rim = ring(4.5, 0), foot = ring(4.2, -.7);
+    const inner = ring(2.3, 0), rim = ring(size, 0), foot = ring(size - .3, -.7);
     for (let i = 0; i < 8; i++) {
       const j = (i + 1) % 8; tri([[0, 0, 0], inner[j], inner[i]], [[0, 0], top(inner[j]), top(inner[i])]);
       quad(inner[i], inner[j], rim[j], rim[i], [inner[i], inner[j], rim[j], rim[i]].map(top)); quad(rim[i], rim[j], foot[j], foot[i], [[i, 0], [i + 1, 0], [i + 1, .3], [i, .3]]);

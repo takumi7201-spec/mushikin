@@ -219,29 +219,30 @@ const BeetleKit = (() => {
       }
     }
     // 小楯板: 前翅の付け根にはさまる三角の板
-    function scutellum({ z: Z, y: Y, w: W, len }) {
+    function scutellum({ z: Z, y: Y, w: W, len, rise = .05, outline = t => 1 - t, ink = () => COL.deep }) { // outline: 前(0)から後ろ(1)への半幅の割合
       make('scutellum', mesh((x, y, z) => {
-        const t = (Z - z) / len, w = W * (1 - clamp(t)) + .015;
-        return Math.max(Math.abs(x) - w, Math.abs(z - Z + len / 2) - len / 2 - .02, Math.abs(y - Y - .045 - .05 * clamp(t) + x * x * .5) - .045) * .8 - .02;
-      }, [-W - .12, Y - .2, Z - len - .09], [W + .12, Y + .25, Z + .35], h * .55), shell, () => COL.deep, k.body);
+        const t = (Z - z) / len, w = W * outline(clamp(t)) + .015;
+        return Math.max(Math.abs(x) - w, Math.abs(z - Z + len / 2) - len / 2 - .02, Math.abs(y - Y - .045 - rise * clamp(t) + x * x * .5) - .045) * .8 - .02;
+      }, [-W - .12, Y - .2, Z - len - .09], [W + .12, Y + .25, Z + .35], h * .55), shell, (x, y, z) => ink(x, clamp((Z - z) / len)), k.body);
     }
-    // 脚: 腿節・脛節・符節。局所座標は +Z が先端、+Y が外側。色は (外側への高さ, 根元からの割合) で決める
+    // 脚: 腿節・脛節・符節。局所座標は +Z が先端、+Y が外側。色は (外側への高さ, 根元からの割合, 脚の種類) で決める
+    // L.shin: 脛節の太さ4点。spec.tarsus: 符節の節目の位置(符節の長さに対する割合)
     function legs({ femur: femurInk = (y, t) => mix(COL.red, COL.deep, .35 + t * .6), tibia: tibiaInk = (y, t) => mix(COL.deep, COL.black, t + y) } = {}) {
       const thin = (f, kx) => (x, y, z) => f(x / kx, y, z) * kx, q = spec.legSize || 1;
       for (const L of spec.LEGS) {
-        const pair = k.rig.filter(l => l.id === L.id), { l1, l2, l3 } = pair[0], cell = h * .78, one = L.id === 'fore';
+        const pair = k.rig.filter(l => l.id === L.id), { l1, l2, l3 } = pair[0], cell = h * .78, one = L.id === 'fore', [w0, w1, w2, w3] = L.shin || [.1, .095, .135, .15];
         const femur = mesh(thin(blend(.08, chain(smooth([[0, 0, -.12, .15 * q], [0, 0, l1 * .25, .21 * q], [0, .01, l1 * .6, .215 * q], [0, 0, l1, .125 * q]])), ell([0, 0, -.02], [.26 * q, .22 * q, .24 * q])), .78), [-.3, -.35, -.4], [.3, .35, l1 + .25], cell);
         const crown = L.crown ? [-1, 0, 1].map(i => cone([i * .09, .08, l2 * .96], [i * .15, .17, l2 + .13], .05, .012)) : [];
-        const tibia = mesh(blend(.05, thin(chain(smooth([[0, 0, 0, .1 * q], [0, 0, l2 * .3, .095 * q], [0, .015, l2 * .7, .135 * q], [0, .02, l2 * .97, .15 * q]])), .8),
+        const tibia = mesh(blend(.05, thin(chain(smooth([[0, 0, 0, w0 * q], [0, 0, l2 * .3, w1 * q], [0, .015, l2 * .7, w2 * q], [0, .02, l2 * .97, w3 * q]])), .8),
           ...L.spikes.map(([t, n, b = .075]) => cone([0, .06 * q, l2 * (t - .05)], [0, .1 * q + n, l2 * t + .07], b, .015)), ...crown,
           ...[-1, 1].slice(one ? 1 : 0).map(i => cone([i * .06, -.09 * q, l2 * .97], [i * .1, -.16, l2 + .2], .035, .01))), [-.26, -.32, -.18], [.26, .5, l2 + .32], cell * .9 * q);
-        const seg = l3 * .72 / 5, bits = [];
-        for (let i = 0; i < 5; i++) bits.push(cone([0, 0, i * seg + .02], [0, 0, (i + 1) * seg - .015 + (i === 4 ? .06 : 0)], .032, i === 4 ? .055 : .052), ...(i < 4 ? [-1, 1].map(s => cone([s * .02, -.02, (i + 1) * seg - .04], [s * .05, -.06, (i + 1) * seg + .03], .024, .016)) : []));
+        const seg = l3 * .72 / 5, at = i => spec.tarsus ? l3 * spec.tarsus[i] : i * seg, bits = [];
+        for (let i = 0; i < 5; i++) bits.push(cone([0, 0, at(i) + .02], [0, 0, at(i + 1) - .015 + (i === 4 ? .06 : 0)], .032, i === 4 ? .055 : .052), ...(i < 4 ? [-1, 1].map(s => cone([s * .02, -.02, at(i + 1) - .04], [s * .05, -.06, at(i + 1) + .03], .024, .016)) : []));
         const claws = [-1, 1].map(s => chain(smooth([[s * .02, .01, l3 * .77, .034], [s * .1, .03, l3 * .88, .031], [s * .14, -.02, l3 * .98, .026], [s * .135, -.06, l3 * 1.01, .018]]), .01));
         const tarsus = mesh(blend(.012, ...bits, ...claws), [-.24, -.16, -.08], [.24, .14, l3 + .12], Math.min(h * .42, .0235));
         for (const { tag, f, t, r } of pair) {
-          make('femur_shell_' + tag, femur, shell, (x, y, z) => femurInk(y, z / l1), f);
-          make('tibia_shell_' + tag, tibia, shell, (x, y, z) => tibiaInk(y, z / l2), t);
+          make('femur_shell_' + tag, femur, shell, (x, y, z) => femurInk(y, z / l1, L.id), f);
+          make('tibia_shell_' + tag, tibia, shell, (x, y, z) => tibiaInk(y, z / l2, L.id), t);
           make('tarsus_shell_' + tag, tarsus, shell, () => COL.black, r);
         }
       }

@@ -18,3 +18,11 @@ test('オウゴンオニクワガタ: 体の細長さと大アゴの線が標本
     assert.ok(jaw.max.x - jaw.min.x < .3 * (jaw.max.z - jaw.min.z), `大アゴの横幅 ${jaw.max.x - jaw.min.x}`); // まっすぐ
   }
 });
+test('オウゴンオニクワガタ: 脛節は先端近くまで金色で、符節は黒い', () => {
+  const tone = (name, from, to) => { // 脚の軸方向の範囲 from〜to(cm)の平均の明るさ
+    const g = hi.root.getObjectByName(name).geometry, p = g.attributes.position, c = g.attributes.color; let sum = 0, n = 0;
+    for (let i = 0; i < p.count; i++) if (p.getZ(i) >= from && p.getZ(i) <= to) { sum += c.getX(i); n++; }
+    return sum / n;
+  };
+  for (const { tag, l2, l3 } of hi.rig) assert.ok(tone('tibia_shell_' + tag, l2 * .15, l2 * .85) > 8 * tone('tarsus_shell_' + tag, 0, l3), tag);
+});
