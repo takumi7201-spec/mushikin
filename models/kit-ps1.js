@@ -85,9 +85,10 @@ const PS1Kit = (() => {
     const legs = ({ femur, tibia, spike, foot: sole = [.5, .9] } = {}) => {
       const q = spec.legSize || 1;
       for (const { tag, id, f, t, r, l1, l2, l3 } of k.rig) {
-        const L = spec.LEGS.find(l => l.id === id), c0 = L.curve || 0, out0 = f => c0 * Math.sin(Math.PI * f), shin = new Part().limb('horn', [[0, 0, -.04, .1 * q], ...(c0 ? [[0, c0, l2 * .5, .125 * q]] : []), [0, .02, l2, .16 * q]], 4, { flat: .8, v: tibia }), foot = new Part();
+        const L = spec.LEGS.find(l => l.id === id), c0 = L.curve || 0, out0 = f => c0 * Math.sin(Math.PI * f), shin = new Part().limb('horn', L.inner ? [[0, 0, -.04, .11], [0, out0(.3), l2 * .3, .1], [0, out0(.64), l2 * .64, .1], [0, .02, l2, .12]] : [[0, 0, -.04, .1 * q], ...(c0 ? [[0, c0, l2 * .5, .125 * q]] : []), [0, .02, l2, .16 * q]], 4, { flat: .8, v: tibia }), foot = new Part();
         put('femur_shell_' + tag, new Part().limb('horn', [[0, 0, -.16, .13 * q], [0, 0, l1 * .45, .23 * q], [0, 0, l1 + .05, .12 * q]], 4, { flat: .8, cap: true, v: femur }), f);
         for (const [at, n] of L.low) shin.leaf('horn', [[0, .05 + out0(at), l2 * at - .16], [0, .05 + out0(at), l2 * at + .02], [0, .1 + n + out0(at), l2 * at + .09]], spike);
+        for (const p of L.inner || []) { const at = ([y, z, r]) => [0, y + out0(Math.min(1, z / l2)), z, r]; shin.limb('horn', [at(p[0]), at(p[p.length >> 1]), [...at(p.at(-1)).slice(0, 3), 0]], 3, { v: spike }); }
         put('tibia_shell_' + tag, shin, t);
         const end = L.claw ? l3 - L.claw * .8 : l3 * .78, c = f => L.claw ? l3 - L.claw * (1.04 - f) / .34 : l3 * f, up = L.arch ? L.arch * Math.sin(Math.PI * end / l3) : 0, bow = (L.bow || 0) * (tag.at(-1) === 'L' ? 1 : -1), out = bow * Math.sin(Math.PI * end / l3);
         foot.limb('horn', L.arch ? [[0, 0, 0, .06], [bow * .9, L.arch, l3 * .36, .05], [bow * .9, L.arch, l3 * .64, .05], [out, up, end, .06]] : [[0, 0, 0, .06], [0, 0, end, .05]], 3, { v: sole });

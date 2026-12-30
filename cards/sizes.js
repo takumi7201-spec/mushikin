@@ -77,6 +77,12 @@ const SIZES = {
     "weapon": 3.2,
     "leg": 4.5,
     "height": 3
+  },
+  "tenaga": {
+    "length": 5.8,
+    "weapon": 0,
+    "leg": 7.8,
+    "height": 2.7
   }
 };
 if (typeof module !== 'undefined') module.exports = SIZES;

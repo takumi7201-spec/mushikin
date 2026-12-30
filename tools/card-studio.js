@@ -1,6 +1,6 @@
 // 札の絵を描く(ブラウザ側)。render-cards.cjs が Chromium の中で読み込む
 const CardStudio = (() => {
-  const SPECS = { kabuto: () => Kabuto3D, noko: () => Nokogiri3D, ougon: () => Ougon3D, golofa: () => Golofa3D, hercules: () => Hercules3D, niji: () => Nijiiro3D, caucasus: () => Caucasus3D, giraffa: () => Giraffa3D, elephas: () => Elephas3D, miyama: () => Miyama3D, goliath: () => Goliath3D, palawan: () => Palawan3D, gohon: () => Gohon3D };
+  const SPECS = { kabuto: () => Kabuto3D, noko: () => Nokogiri3D, ougon: () => Ougon3D, golofa: () => Golofa3D, hercules: () => Hercules3D, niji: () => Nijiiro3D, caucasus: () => Caucasus3D, giraffa: () => Giraffa3D, elephas: () => Elephas3D, miyama: () => Miyama3D, goliath: () => Goliath3D, palawan: () => Palawan3D, gohon: () => Gohon3D, tenaga: () => Tenaga3D };
   const LAMPS = [[-4, 9, 3, 7, .1, 5, 9], [9, 4, -3, .1, 5, 6, 4], [0, 3, 10, 8, 3, .1, 2], [0, -6, 0, 20, .1, 20, 1.1]]; // 観察ページと同じ照明
   let gl; const made = {};
   const scene = (id, detail) => made[id] ??= (() => {
@@ -26,9 +26,10 @@ const CardStudio = (() => {
     s.rim.intensity = 6; s.rim.color.set(rim); s.rim.position.setFromSphericalCoords(12, 1.05, az + Math.PI + .5);
     cam.position.setFromSphericalCoords(model.spec.view.dist * .3 * near, pol, az).add(at); cam.lookAt(at); cam.rotateZ(roll); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
     const b = new THREE.Box2(), eye = new THREE.Vector3(), tip = new THREE.Vector3(); let n = 0, far = 0;
-    points(model.root, k => !/femur|tibia|tarsus|hair|fringe|antenna/.test(k), 5, p => b.expandByPoint(p.project(cam)));
+    const arms = model.spec.arms ? /^tibia_shell_fore/ : /^$/; // 前脚で戦う虫は、腕も枠に収める
+    points(model.root, k => arms.test(k) || !/femur|tibia|tarsus|hair|fringe|antenna/.test(k), 5, p => b.expandByPoint(p.project(cam)));
     points(model.root, k => /^eye/.test(k), 1, p => { eye.add(p); n++; }); eye.divideScalar(n);
-    const weapon = id === 'kabuto' ? /^head_shell/ : /mandible|cephalic_horn/; points(model.root, k => weapon.test(k), 3, p => { const d = p.distanceTo(eye); if (d > far) { far = d; tip.copy(p); } });
+    const weapon = model.spec.arms ? /^tibia_shell_fore_L/ : id === 'kabuto' ? /^head_shell/ : /mandible|cephalic_horn/; points(model.root, k => weapon.test(k), 3, p => { const d = p.distanceTo(eye); if (d > far) { far = d; tip.copy(p); } });
     const [l, u, r, d] = rect, X = [l * 2 - 1, r * 2 - 1], Y = [1 - d * 2, 1 - u * 2], k = Math.min((X[1] - X[0]) / (b.max.x - b.min.x), (Y[1] - Y[0]) / (b.max.y - b.min.y));
     const fit = new THREE.Matrix4().set(k, 0, 0, (X[0] + X[1]) / 2 - k * (b.min.x + b.max.x) / 2, 0, k, 0, (Y[0] + Y[1]) / 2 - k * (b.min.y + b.max.y) / 2, 0, 0, 1, 0, 0, 0, 0, 1);
     cam.projectionMatrix.premultiply(fit); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
