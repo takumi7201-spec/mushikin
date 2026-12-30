@@ -234,14 +234,14 @@ const BeetleKit = (() => {
       return add(name, geo, mat, parent);
     }
     // 根元から先へ細くなる毛
-    function hairs(name, list, parent, origin = [0, 0, 0]) {
+    function hairs(name, list, parent, origin = [0, 0, 0], color = null) { // color: その束だけ色を変える
       const pos = [], idx = [];
       for (const [p, d, w] of list) {
         const n = pos.length / 3, s = Math.hypot(d[0], d[2]) || 1, a = [d[2] / s * w, 0, -d[0] / s * w];
         for (const q of [[0, 1], [0, -1], [.6, .6], [.6, -.6], [1, 0]]) pos.push(...p.map((c, i) => c + d[i] * q[0] + a[i] * q[1] - (i === 1 ? q[0] ** 2 * .05 : 0)));
         idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2, n + 2, n + 3, n + 4);
       }
-      return make(name, { pos, idx }, hairMat, null, parent, origin);
+      return make(name, { pos, idx }, color ? Object.assign(hairMat.clone(), { color }) : hairMat, null, parent, origin);
     }
     let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 

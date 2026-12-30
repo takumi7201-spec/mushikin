@@ -95,6 +95,12 @@ const SIZES = {
     "weapon": 4.5,
     "leg": 3,
     "height": 1.3
+  },
+  "grant": {
+    "length": 7,
+    "weapon": 2.4,
+    "leg": 2.9,
+    "height": 2.5
   }
 };
 if (typeof module !== 'undefined') module.exports = SIZES;
