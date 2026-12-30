@@ -10,8 +10,8 @@
       const scene = new THREE.Scene(), model = bug.hi.build(THREE, { detail: .75 }); scene.add(model.root);
 
       // 映り込み用の環境: 上の大きな面光源と、周囲の黄色い反射
-      const env = new THREE.Scene(); env.background = new THREE.Color(.42, .34, .2);
-      for (const [x, y, z, w, h, d, i] of [[-4, 9, 3, 7, .1, 5, 9], [9, 4, -3, .1, 5, 6, 4], [0, 3, 10, 8, 3, .1, 2], [0, -6, 0, 20, .1, 20, 1.1]]) {
+      const env = new THREE.Scene(); const page = model.spec.page || {}; env.background = new THREE.Color(...(page.sky || [.42, .34, .2]));
+      for (const [x, y, z, w, h, d, i] of page.lamps || [[-4, 9, 3, 7, .1, 5, 9], [9, 4, -3, .1, 5, 6, 4], [0, 3, 10, 8, 3, .1, 2], [0, -6, 0, 20, .1, 20, 1.1]]) {
         const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(i, i * .95, i * .82) })); m.position.set(x, y, z); env.add(m);
       }
       const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, .03).texture;

@@ -219,11 +219,11 @@ const BeetleKit = (() => {
       }
     }
     // 小楯板: 前翅の付け根にはさまる三角の板
-    function scutellum({ z: Z, y: Y, w: W, len, rise = .05, outline = t => 1 - t, ink = () => COL.deep }) { // outline: 前(0)から後ろ(1)への半幅の割合
+    function scutellum({ z: Z, y: Y, w: W, len, rise = .05, fine = .55, outline = t => 1 - t, ink = () => COL.deep }) { // outline: 前(0)から後ろ(1)への半幅の割合
       make('scutellum', mesh((x, y, z) => {
         const t = (Z - z) / len, w = W * outline(clamp(t)) + .015;
         return Math.max(Math.abs(x) - w, Math.abs(z - Z + len / 2) - len / 2 - .02, Math.abs(y - Y - .045 - rise * clamp(t) + x * x * .5) - .045) * .8 - .02;
-      }, [-W - .12, Y - .2, Z - len - .09], [W + .12, Y + .25, Z + .35], h * .55), shell, (x, y, z) => ink(x, clamp((Z - z) / len)), k.body);
+      }, [-W - .12, Y - .2, Z - len - .09], [W + .12, Y + .25, Z + .35], h * fine), shell, (x, y, z) => ink(x, clamp((Z - z) / len)), k.body);
     }
     // 脚: 腿節・脛節・符節。局所座標は +Z が先端、+Y が外側。色は (外側への高さ, 根元からの割合, 脚の種類) で決める
     // L.shin: 脛節の太さ4点。spec.tarsus: 符節の節目の位置(符節の長さに対する割合)

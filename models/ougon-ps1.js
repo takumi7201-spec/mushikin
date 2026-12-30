@@ -2,14 +2,14 @@
 const OugonPS1 = (() => {
   const node = typeof module !== 'undefined', Kit = node ? require('./kit-ps1.js') : PS1Kit, { spec, JAWLINE, PRONGS } = node ? require('./ougon3d.js') : Ougon3D;
   const { Part, ring, spot } = Kit, { HEAD, FEELER, JAW } = spec, flip = (p, s) => [p[0] * s, ...p.slice(1)];
-  const GOLD = ['140d06', '33240c', '5a4013', '866017', 'ac8224', 'cba038', 'e6c45e', 'fff0b0'];
-  const LEG = ['140d06', '241a0c', '33240c', '5a4013', '866017', 'ac8224', 'e6c45e'];
-  const HAIR = ['33240c', '866017', 'cba038'];
+  const GOLD = ['140d06', '2c2410', '4f4218', '776526', 'a08a36', 'c4ae4e', 'e2d07c', 'fff6cc'];
+  const LEG = ['140d06', '1f180b', '2c2410', '4f4218', '776526', 'a08a36', 'e2d07c'];
+  const HAIR = ['140d06', '2c2410', '4f4218'];
   // 金属らしさは、明るい帯のすぐ隣に暗い帯を描いて出す
   const metal = (u, c) => .34 * spot(u, 0, c, 0, .07, 1) - .24 * spot(u, 0, c + .17, 0, .06, 1) + .1 * spot(u, 0, c + .3, 0, .06, 1);
   const PAINT = {
-    wing: (u, v) => [GOLD, u < .035 ? .02 : v < .05 || u > .93 ? .08 : .58 + metal(u, .36 + .05 * Math.sin(v * 3)) + .18 * spot(u, v, .36, .28, .12, .16) - .2 * v * v - .14 * Math.max(0, u - .7) / .3],
-    pro: (u, v) => { const e = Math.abs(u - .5) * 2; return [GOLD, v < .08 || v > .93 || (e > .5 && e < .57) ? .06 : e > .57 ? .2 : .56 + metal(u, .4) + .2 * spot(u, v, .4, .45, .07, .2) - .1 * e]; },
+    wing: (u, v) => [GOLD, u < .02 ? .78 : u < .05 ? .06 : v < .05 || u > .93 ? .08 : .56 - .24 * spot(u, 0, .2, 0, .14, 1) + .4 * spot(u, 0, .52 + .05 * Math.sin(v * 3), 0, .09, 1) + .16 * spot(u, v, .52, .28, .12, .16) - .16 * v * v - .14 * Math.max(0, u - .7) / .3],
+    pro: (u, v) => { const e = Math.abs(u - .5) * 2; return [GOLD, v < .08 || v > .93 || (e > .5 && e < .57) ? .06 : e > .57 ? .2 : .6 + .5 * metal(u, .4) + .14 * spot(u, v, .4, .45, .07, .2) - .1 * e - .34 * spot(e, v, .18, .55, .07, .05) - .42 * spot(e, v, .13, .22, .045, .06) + .22 * spot(e, v, .24, .27, .07, .1)]; },
     horn: (u, v) => [LEG, Math.max(.06, .74 - .78 * v) + .34 * spot(u, 0, .12, 0, .07, 1) * (1 - .4 * v) - .22 * spot(u, 0, .62, 0, .16, 1)],
     eye: (u, v) => [LEG, .06 + spot(u, v, .35, .3, .14, .14) * 1.1],
     hair: (u, v) => [HAIR, .25 + .6 * v + ((u * 32 | 0) % 3 ? .15 : -.3)],
@@ -40,8 +40,9 @@ const OugonPS1 = (() => {
       for (const p of PRONGS.slice(2)) { const [a, b] = p.map(q => flip(q, s)); jaw.leaf('horn', [[a[0], a[1], a[2] - .05], [a[0], a[1], a[2] + .05], b.slice(0, 3)]); }
       put('mandible_shell_' + n, jaw, k.jaws[n]);
 
-      const ant = new Part(flip(FEELER, s)).limb('horn', [[.8 * s, .98, 2.14, .045], [1.44 * s, 1.05, 2.34, .05]], 3, { v: [.7, .8] });
-      ant.limb('horn', [[1.44 * s, 1.05, 2.3, .045], [1.44 * s, 1.07, 2.7, .05]], 3, { v: [.7, .8] }).limb('horn', [[1.44 * s, 1.07, 2.66, .05], [1.41 * s, 1.075, 2.82, .12], [1.43 * s, 1.085, 3.0, 0]], 4, { v: [.6, .8] });
+      const at = (t, out = 0) => [(1.37 + .47 * t - .88 * out) * s, 1.055 + .07 * t, 2.16 + .88 * t + .47 * out];
+      const ant = new Part(flip(FEELER, s)).limb('horn', [[.86 * s, 1.0, 2.2, .045], [1.37 * s, 1.055, 2.15, .05]], 3, { v: [.8, .9] }).limb('horn', [[...at(-.02), .04], [...at(.6), .05]], 3, { v: [.8, .9] });
+      for (const t of [.3, .4, .5]) ant.leaf('horn', [at(t), at(t + .1), at(t + .09, .17)], [.8, 1]);
       put('antenna_shell_' + n, ant, k.antennae[n]);
     }
     put('head_shell', face, k.head); elytra(); legs({ femur: [0, .3], tibia: [.05, .35], spike: [.75, 1], foot: [.8, 1] });
