@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>樹液番付 必殺技</title>
-<meta name="claude:search" content="9匹の甲虫(カブトムシ、ノコギリクワガタ、オウゴンオニクワガタ、ゴロファ・ポルテリ、ヘラクレスオオカブト、ニジイロクワガタ、コーカサスオオカブト、ギラファノコギリクワガタ、エレファスゾウカブト)の必殺技を3Dで再生するページ。1匹につき、バックドロップやジャイアントスイングのようなプロレス風の投げ技と、宇宙や火山が出る派手な超必殺技が1つずつ、計18技。夜の森の切り株が舞台。相手の虫の変更、スロー、コマ送り、効果音つき。オリジナルの対戦ゲーム「樹液番付」の技の見本。">
+<meta name="claude:search" content="10匹の甲虫(カブトムシ、ノコギリクワガタ、オウゴンオニクワガタ、ゴロファ・ポルテリ、ヘラクレスオオカブト、ニジイロクワガタ、コーカサスオオカブト、ギラファノコギリクワガタ、エレファスゾウカブト、ミヤマクワガタ)の必殺技を3Dで再生するページ。1匹につき、バックドロップやジャイアントスイングのようなプロレス風の投げ技と、宇宙や火山が出る派手な超必殺技が1つずつ、計20技。夜の森の切り株が舞台。相手の虫の変更、スロー、コマ送り、効果音つき。オリジナルの対戦ゲーム「樹液番付」の技の見本。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
 <style>
@@ -18,9 +18,9 @@ h1{position:absolute;left:max(14px,env(safe-area-inset-left));top:10px;margin:0;
 #panel{flex:none;background:linear-gradient(#1b2468,#0f1442);padding:12px max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;gap:12px 22px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);max-width:none}
 button,select{font:inherit;color:inherit;min-height:44px;border:0;border-radius:8px;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#bugs{grid-column:1/-1;display:grid;grid-template-columns:repeat(9,1fr);gap:8px}
+#bugs{grid-column:1/-1;display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
 #bugs button{background:color-mix(in srgb,var(--c) 55%,#0a0d2c);padding:0 4px;font-weight:900;transform:skewX(-8deg)}
-#bugs button[aria-pressed=true]{background:var(--c);color:#14040a;box-shadow:0 0 0 3px #fff}
+#bugs button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 70%,#fff);color:#14040a;box-shadow:0 0 0 3px #fff}
 #moves{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #moves button{padding:9px 14px 10px;text-align:left;color:#2a0d00;background:linear-gradient(#ffe95c,#ffb000);box-shadow:0 5px 0 #8a4100;transform:skewX(-5deg);line-height:1.25}
 #moves button.super{color:#fff;background:linear-gradient(#ff6a3a,#d3122a);box-shadow:0 5px 0 #5e0512}
@@ -30,7 +30,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #tools{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 #tools button,#tools select{background:#33409a;padding:0 14px}#tools button[aria-pressed=true]{background:#ffe07a;color:#1a1340}
 #tools label{display:flex;gap:8px;align-items:center}#seek{flex:1 1 180px;height:44px;accent-color:#ffc21c;margin:0}
-@media(max-width:760px){#panel{grid-template-columns:minmax(0,1fr)}#bugs{grid-template-columns:repeat(3,1fr)}#bugs button{font-size:15px;padding:0;white-space:nowrap}#moves b{font-size:21px}#stage{min-height:48vh}}
+@media(max-width:760px){#panel{grid-template-columns:minmax(0,1fr)}#bugs{grid-template-columns:repeat(2,1fr)}#bugs button{font-size:15px;padding:0;white-space:nowrap}#moves b{font-size:21px}#stage{min-height:48vh}}
 </style></head><body>
 <div id="stage"><canvas id="cv" role="img" aria-label="必殺技の3D映像"></canvas><h1 id="logo" aria-label="樹液番付 必殺技"></h1><div id="call" aria-hidden="true"></div><div id="wait">準備しています</div></div>
 <div id="panel">
@@ -41,13 +41,13 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script src="models/kit.js"></script>
-<script src="models/kabuto3d.js"></script><script src="models/nokogiri3d.js"></script><script src="models/ougon3d.js"></script><script src="models/golofa3d.js"></script><script src="models/hercules3d.js"></script><script src="models/nijiiro3d.js"></script><script src="models/caucasus3d.js"></script><script src="models/giraffa3d.js"></script><script src="models/elephas3d.js"></script>
+<script src="models/kabuto3d.js"></script><script src="models/nokogiri3d.js"></script><script src="models/ougon3d.js"></script><script src="models/golofa3d.js"></script><script src="models/hercules3d.js"></script><script src="models/nijiiro3d.js"></script><script src="models/caucasus3d.js"></script><script src="models/giraffa3d.js"></script><script src="models/elephas3d.js"></script><script src="models/miyama3d.js"></script>
 <script src="lettering.js"></script><script src="cards/data.js"></script><script src="waza.js"></script><script src="waza-stage.js"></script><script src="oto.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, fail = () => { $('wait').hidden = false; $('wait').textContent = '3D表示を開始できませんでした。通信環境か、ブラウザのWebGL設定を確認してください。'; };
   const start = () => {
-    const BUGS = { kabuto: () => Kabuto3D, noko: () => Nokogiri3D, ougon: () => Ougon3D, golofa: () => Golofa3D, hercules: () => Hercules3D, niji: () => Nijiiro3D, caucasus: () => Caucasus3D, giraffa: () => Giraffa3D, elephas: () => Elephas3D }, SHORT = { kabuto: 'カブト', noko: 'ノコギリ', ougon: 'オウゴン', golofa: 'ゴロファ', hercules: 'ヘラクレス', niji: 'ニジイロ', caucasus: 'コーカサス', giraffa: 'ギラファ', elephas: 'ゾウカブト' };
+    const BUGS = { kabuto: () => Kabuto3D, noko: () => Nokogiri3D, ougon: () => Ougon3D, golofa: () => Golofa3D, hercules: () => Hercules3D, niji: () => Nijiiro3D, caucasus: () => Caucasus3D, giraffa: () => Giraffa3D, elephas: () => Elephas3D, miyama: () => Miyama3D }, SHORT = { kabuto: 'カブト', noko: 'ノコギリ', ougon: 'オウゴン', golofa: 'ゴロファ', hercules: 'ヘラクレス', niji: 'ニジイロ', caucasus: 'コーカサス', giraffa: 'ギラファ', elephas: 'ゾウカブト', miyama: 'ミヤマ' };
     const renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true, powerPreference: 'high-performance' }), stage = WazaStage(THREE, renderer, { cards: CARDS, calm }), red = { deep: '#4a0208', tint: ['#fff3a0', '#ffb000'] };
     $('logo').innerHTML = `<svg viewBox="0 0 108 24" aria-hidden="true">${Lettering.letters('樹液番付', 3, 20.5, 16.5, red, { tilt: -3 })}${Lettering.letters('必殺技', 73, 17, 10.5, red, { tilt: -3 })}</svg>`;
 

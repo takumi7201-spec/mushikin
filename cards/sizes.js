@@ -53,6 +53,12 @@ const SIZES = {
     "weapon": 4.2,
     "leg": 5.8,
     "height": 3.8
+  },
+  "miyama": {
+    "length": 6.8,
+    "weapon": 2.9,
+    "leg": 3.7,
+    "height": 1.6
   }
 };
 if (typeof module !== 'undefined') module.exports = SIZES;
