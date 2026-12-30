@@ -1,7 +1,7 @@
 {
   const $ = id => document.getElementById(id), stage = $('stage'), cv = $('cv'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fail = () => { $('wait').textContent = '3D表示を開始できませんでした。通信環境か、ブラウザのWebGL設定を確認してください。'; };
-  const BUGS = { kabuto: { hi: Kabuto3D, ps1: KabutoPS1 }, noko: { hi: Nokogiri3D, ps1: NokogiriPS1 }, ougon: { hi: Ougon3D, ps1: OugonPS1 }, golofa: { hi: Golofa3D, ps1: GolofaPS1 }, hercules: { hi: Hercules3D, ps1: HerculesPS1 }, niji: { hi: Nijiiro3D, ps1: NijiiroPS1 }, caucasus: { hi: Caucasus3D, ps1: CaucasusPS1 }, giraffa: { hi: Giraffa3D, ps1: GiraffaPS1 }, elephas: { hi: Elephas3D, ps1: ElephasPS1 }, miyama: { hi: Miyama3D, ps1: MiyamaPS1 }, goliath: { hi: Goliath3D, ps1: GoliathPS1 } };
+  const BUGS = { kabuto: { hi: Kabuto3D, ps1: KabutoPS1 }, noko: { hi: Nokogiri3D, ps1: NokogiriPS1 }, ougon: { hi: Ougon3D, ps1: OugonPS1 }, golofa: { hi: Golofa3D, ps1: GolofaPS1 }, hercules: { hi: Hercules3D, ps1: HerculesPS1 }, niji: { hi: Nijiiro3D, ps1: NijiiroPS1 }, caucasus: { hi: Caucasus3D, ps1: CaucasusPS1 }, giraffa: { hi: Giraffa3D, ps1: GiraffaPS1 }, elephas: { hi: Elephas3D, ps1: ElephasPS1 }, miyama: { hi: Miyama3D, ps1: MiyamaPS1 }, goliath: { hi: Goliath3D, ps1: GoliathPS1 }, palawan: { hi: Palawan3D, ps1: PalawanPS1 } };
   const start = () => {
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -47,7 +47,7 @@
       $('rough').hidden = name !== 'ps1'; $('count').textContent = ` ${cur.tri.toLocaleString('ja-JP')}三角形。`;
       const s = cur.spec; $('title').textContent = s.name; $('size').textContent = s.size; $('lift').textContent = s.liftName; target.set(...s.view.target); reach = s.view.dist;
       for (const n of ['bg', 'ink', 'tab']) { const c = s.page?.[n]; c ? document.documentElement.style.setProperty('--' + n, c) : document.documentElement.style.removeProperty('--' + n); }
-      press('models', 'k', name); press('bugs', 'b', b);
+      press('models', 'k', name); press('bugs', 'b', b); { const n = $('bugs'), o = n.querySelector('[aria-pressed=true]'); n.scrollLeft = o.offsetLeft - n.offsetLeft - (n.clientWidth - o.offsetWidth) / 2; } // 狭い画面では横に送る列なので、選んだ虫を中央へ
     };
 
     const move = name => { const n = cur.acts[motion = name]; if (n === cur.now) return; n.reset().play(); cur.now.crossFadeTo(n, .25); cur.now = n; };

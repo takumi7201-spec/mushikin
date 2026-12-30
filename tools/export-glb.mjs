@@ -17,7 +17,7 @@ const png = ({ data, width, height }) => {
 globalThis.ImageData ??= class { constructor(data, width, height) { Object.assign(this, { data, width, height }); } };
 globalThis.OffscreenCanvas ??= class { getContext() { return { putImageData: d => { this.d = d; } }; } async convertToBlob() { return new Blob([png(this.d)], { type: 'image/png' }); } };
 const require = createRequire(import.meta.url), load = name => require(`../models/${name}.js`);
-const jobs = ['kabuto', 'nokogiri', 'ougon', 'golofa', 'hercules', 'nijiiro', 'caucasus', 'giraffa', 'elephas', 'miyama', 'goliath'].flatMap(id => [[id, () => load(id + '3d').build(THREE)], [id + '-low', () => load(id + '3d').build(THREE, { detail: .55 })], [id + '-ps1', () => load(id + '-ps1').build(THREE)]]);
+const jobs = ['kabuto', 'nokogiri', 'ougon', 'golofa', 'hercules', 'nijiiro', 'caucasus', 'giraffa', 'elephas', 'miyama', 'goliath', 'palawan'].flatMap(id => [[id, () => load(id + '3d').build(THREE)], [id + '-low', () => load(id + '3d').build(THREE, { detail: .55 })], [id + '-ps1', () => load(id + '-ps1').build(THREE)]]);
 for (const [name, make] of jobs.filter(([n]) => !process.argv[2] || n.startsWith(process.argv[2]))) { // 引数で虫を絞れる
   const { root, animations } = make();
   root.traverse(o => o.geometry?.normalizeNormals());
