@@ -89,6 +89,12 @@ const SIZES = {
     "weapon": 2.7,
     "leg": 4.5,
     "height": 2.2
+  },
+  "metallifer": {
+    "length": 8.1,
+    "weapon": 4.5,
+    "leg": 3,
+    "height": 1.3
   }
 };
 if (typeof module !== 'undefined') module.exports = SIZES;
