@@ -9,7 +9,7 @@ const Grant3D = (() => {
   const TOOTH = [[0, 1.2, 2.8], [0, 1.44, 2.76], .062];                                   // 頭角の先の近くの、上向きの歯 [付け根, 先, 太さ]
   const FANG = [[.17, 1.66, 1.62], [.29, 1.57, 1.77], .075], FORK = [[.03, 1.55, 3.71], [.125, 1.43, 3.87], .046]; // 胸角の付け根の1対の突起と、先の二又
   // 前胸背板の輪切り [z, 中心の高さ, 縦の半径, 横の半径, 下側の縦の半径]。前へすぼまり、そのまま胸角になる
-  const CHEST = [[.2, 1.47, .57, .87, .62], [.42, 1.465, .625, .935, .7], [.62, 1.46, .645, .9, .75], [.87, 1.465, .64, .745, .78], [1.1, 1.5, .605, .565, .76], [1.3, 1.585, .515, .43, .62], [1.48, 1.71, .385, .34, .42], [1.66, 1.83, .27, .265, .28], [1.84, 1.9, .2, .205], [2.08, 1.94, .15, .158], [2.35, 1.975, .123, .132]];
+  const CHEST = [[.2, 1.47, .57, .87, .62], [.42, 1.465, .625, .935, .7], [.62, 1.46, .645, .9, .75], [.87, 1.465, .64, .745, .78], [1.1, 1.5, .605, .565, .77], [1.3, 1.585, .515, .43, .74], [1.48, 1.71, .385, .34, .5], [1.66, 1.83, .27, .265, .28], [1.84, 1.9, .2, .205], [2.08, 1.94, .15, .158], [2.35, 1.975, .123, .132]];
   const spec = {
     id: 'grant', name: 'グラントシロカブト', size: 'オス、角の先から腹端まで約7cm', liftName: '角ではさみ上げる', liftTime: 2.6, scale: 1.06,
     view: { target: [0, 1.5, .6], dist: 16 }, shadow: [1.5, 2.5], ground: 5.6,
@@ -21,7 +21,7 @@ const Grant3D = (() => {
       { id: 'hind', H: [.55, .7, -.72], K: [1.45, 1.02, -1.35], A: [2.05, .28, -2.32], T: [2.8, .05, -3.35], shin: [.08, .09, .12, .165], spikes: [[.45, .1, .055], [.72, .12, .055]], crown: true, low: [[.5, .13], [.97, .2]] },
     ],
     legSize: .86, wing: { w: 1.25, t: 1.3, ye: 1.04, z0: .36, len: 3.1, stria: .0004, outline: [.82, .5, 3, 2.25], grid: [140, 220] },
-    colors: { black: '#0d0b0b', deep: '#1d1715', white: '#d6d5c2', milk: '#e6e5d8', stone: '#a3a28c', moss: '#b9beaa', brown: '#351409', ring: '#a87c46', gap: '#8a6a34', hair: '#d8c294', wool: '#7a5a34', gold: '#e08a24' },
+    colors: { black: '#0d0b0b', deep: '#1d1715', white: '#d6d5c2', milk: '#e6e5d8', stone: '#a3a28c', moss: '#b9beaa', brown: '#351409', ring: '#a87c46', gap: '#8a6a34', hair: '#d8c294', wool: '#7a5a34', gold: '#e08a24', straw: '#c79a56' },
     finish: { roughness: .34, clearcoat: .75, clearcoatRoughness: .2 },
     parts: [
       { name: '胸角', note: '細く長く、先が下へ曲がって小さく二又になる', on: 'body', p: [0, 2.05, 2.9], n: [0, 0, 0] },
@@ -43,9 +43,10 @@ const Grant3D = (() => {
 
   const chest = sliced(CHEST.map(([z, c, v, u, low = v]) => [z, c, v, low, u]));
   const backTube = tube(BACKHORN), fangs = both(m => cone(m(FANG[0]), m(FANG[1]), FANG[2], .02)), fork = both(m => cone(m(FORK[0]), m(FORK[1]), FORK[2], .016));
+  const corner = both(m => cone(m([.4, 1.08, .95]), m([.33, .96, 1.2]), .17, .09)); // 前胸の前のかど。目のすぐ後ろまで回り込む
   const thorax = (x, y, z) => { // 前胸は輪切り、角は管。重なる区間でなめらかに乗り換える
     const w = step(1.72, 2.1, z), d = (w < 1 ? chest(x, y, z) * (1 - w) : 0) + (w > 0 ? backTube(x, y, z) * w : 0);
-    return z > 3.3 ? smin(d, fork(x, y, z), .035) : z > 1.3 && z < 2.1 ? smin(d, fangs(x, y, z), .05) : d;
+    return z > 3.3 ? smin(d, fork(x, y, z), .035) : z > 1.4 && z < 2.1 ? smin(d, fangs(x, y, z), .05) : z < 1.4 && y < 1.5 ? smin(d, corner(x, y, z), .08) : d;
   };
 
   function build(THREE, { detail = 1 } = {}) {
@@ -76,7 +77,7 @@ const Grant3D = (() => {
     scutellum({ z: .36, over: .02, w: .22, len: .42, fine: .4, outline: t => (1 - t) ** 1.25, ink: () => COL.black });
 
     // 前胸背板と胸角。白い殻が、角の付け根と前の縁で黒くなる。背のまん中は黒が後ろへとがって入る
-    const veil = (x, y, z) => { const ax = Math.abs(x), top = step(1.5, 1.95, y), edge = 1.42 + .5 * top - .5 * ax * top + .28 * Math.exp(-((ax / .05) ** 2)) * -top; return step(edge - .16, edge + .12, z + .03 * Math.sin(x * 23 + y * 17) + .02 * Math.sin(y * 41)); };
+    const veil = (x, y, z) => { const ax = Math.abs(x), top = step(1.5, 1.95, y), edge = 1.42 - .16 * (1 - step(1.0, 1.3, y)) + .5 * top - .5 * ax * top + .28 * Math.exp(-((ax / .05) ** 2)) * -top; return step(edge - .16, edge + .12, z + .03 * Math.sin(x * 23 + y * 17) + .02 * Math.sin(y * 41)); };
     const paint = (x, y, z) => {
       const ax = Math.abs(x), smudge = step(.25, .95, Math.sin(x * 5.3 + 2.1 * Math.sin(z * 7.1)) * Math.sin(z * 6.7 + 1.9 * Math.sin(y * 5 + x * 4))), rear = 1 - step(.385, .43, z), low = 1 - step(.84, 1.0, y);
       return mix(mix(mix(COL.white, COL.milk, .5 + .4 * Math.sin(x * 4 + z * 3)), COL.moss, .5 * step(.5, 1, ax) + .25 * step(.9, 1.4, z)), COL.black, clamp(veil(x, y, z) + .26 * smudge + .85 * rear + .9 * low));
@@ -95,11 +96,14 @@ const Grant3D = (() => {
     const skull = blend(.1, ell([0, .9, 1.34], [.34, .26, .38]), ell([0, .76, 1.6], [.22, .13, .2]), both(m => cone(m([.07, .7, 1.73]), m([.09, .67, 1.82]), .056, .023)), cone([0, .96, 1.35], [0, .95, 1.65], .18, .15));
     make('head_shell', mesh(skull, [-.5, .45, .85], [.5, 1.32, 2.0], h * .7), shell, () => COL.black, head, HEAD);
     make('cephalic_horn', mesh(blend(.04, tube(HEADHORN), cone(...TOOTH, .02)), [-.28, .66, 1.1], [.28, 1.72, 3.2], fine), shell, () => COL.black, head, HEAD);
-    face(fine);
+    face(fine, [-.08, -.36]);
 
     // 毛: 口、前胸と上翅の間、前胸の縁の下、腹の縁(淡い色で、上翅の下からはみ出す)
     const mouth = []; for (let i = 0; i < 260; i++) mouth.push([[(rnd() - .5) * .38, .66 + rnd() * .06, 1.52 + rnd() * .22], [(rnd() - .5) * .1, -.06 - rnd() * .07, .05 + rnd() * .08], .007]);
     hairs('mouth_brush', mouth, head, HEAD);
+    // 頭と前胸のすき間を埋める、淡い金色の毛の束。前胸の前の面から生えて、頭の上へかぶさる
+    const ruff = []; for (let i = 0; i < 1100; i++) { const a = (rnd() - .5) * 2.7, e = rnd(), x = Math.sin(a) * (.3 + .05 * e), y = .93 + Math.cos(a) * (.25 + .14 * e); let z = 1.9; for (let j = 0, d = 1; j < 80 && z > 1.05 && (d = thorax(x, y, z)) > .004; j++) z -= Math.max(.004, d * .6); const l = .09 + rnd() * .08; ruff.push([[x, y, z - .02], [Math.sin(a) * .25 * l + (rnd() - .5) * .05, -.5 * l + (rnd() - .5) * .05, l], .008]); }
+    hairs('head_ruff', ruff, body, undefined, COL.straw);
     const collar = []; for (let i = 0; i < 700; i++) { const a = (rnd() - .5) * 3.2, z = .36 + rnd() * .12, r = Math.sqrt(1 - ((z - .36) / .3) ** 2); collar.push([[Math.sin(a) * .8 * r, 1.26 + Math.cos(a) * .78 * r, z], [Math.sin(a) * .04 + (rnd() - .5) * .05, .01 + Math.cos(a) * .02, -.04 - rnd() * .06], .009]); }
     hairs('collar_hair', collar, body);
     const fringe = []; for (let i = 0; i < 2300; i++) {

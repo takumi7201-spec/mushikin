@@ -28,6 +28,18 @@ module.exports = (Hi, PS1) => {
       assert.equal(open, 0, `${o.name}: 開いた辺 ${open}`);
     });
   });
+  test(`${Hi.spec.name}: 目・触角・口ひげ・大アゴが頭から離れていない`, () => {
+    hi.root.updateMatrixWorld(true);
+    const points = o => { const p = o.geometry.attributes.position; return Array.from({ length: p.count }, (_, i) => v().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld)); }, size = Hi.spec.scale || 1;
+    const skull = points(hi.root.getObjectByName('head_shell')); let seen = 0;
+    hi.root.traverse(o => {
+      if (!o.isMesh || !/^(eye|canthus|antenna_shell|palp|mandible_shell)_[LR]$/.test(o.name)) return; seen++;
+      const own = points(o), box = new THREE.Box3().setFromPoints(own).expandByScalar(.05 * size), near = skull.filter(p => box.containsPoint(p)); let d = Infinity;
+      for (const p of near) for (const q of own) d = Math.min(d, p.distanceTo(q));
+      assert.ok(d / size < .03, `${o.name}: 頭まで ${(d / size).toFixed(3)}`);
+    });
+    assert.ok(seen >= 6, '顔の部品: ' + seen);
+  });
   test(`${Hi.spec.name}: ローポリ版は700三角形・16色以下、UVは0〜1`, () => {
     let n = 0; lo.root.traverse(o => { if (o.isMesh) { n += triangles(o, () => {}); for (const t of o.geometry.attributes.uv.array) assert.ok(t >= 0 && t <= 1, o.name); } });
     const px = Kit.atlas(PS1.PAINT), used = new Set(); for (let i = 0; i < px.length; i += 4) if (px[i + 3]) used.add(px.slice(i, i + 3).join());

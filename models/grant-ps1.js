@@ -33,6 +33,7 @@ const GrantPS1 = (() => {
     }
     const y = z => { const i = BACKHORN.findIndex(p => p[2] > z), p = BACKHORN[i - 1], c = BACKHORN[i], t = (z - p[2]) / (c[2] - p[2]); return p[1] + (c[1] - p[1]) * t; };
     for (const [a, b] of [[1.95, 2.4], [2.3, 2.75], [2.65, 3.1], [3.0, 3.4], [3.3, 3.62]]) horn.leaf('hair', [[0, y(a) - .04, a], [0, y(b) - .04, b], [0, y((a + b) / 2) - .24, (a + b) / 2]], [.95, .6]);
+    for (const s of [1, -1]) for (const [x, X, h] of [[0, .2, 1.36], [.16, .34, 1.26], [.27, .42, 1.12]]) horn.leaf('hair', [[s * x, h + .06, 1.4], [s * X, h - .1, 1.36], [s * (x + X) / 2, h - .16, 1.62]], [.05, .4]); // 頭と前胸のすき間の毛の束
     put('pronotal_horn', horn, k.body);
     const sc = new Part(), P = [[-.23, 2.05, .37], [.23, 2.05, .37], [0, 2.34, -.08]];
     sc.tri(P, [sc.uv('horn', .5, .5), sc.uv('horn', .6, .5), sc.uv('horn', .55, .7)], [0, 0, 0]); put('scutellum', sc, k.body);

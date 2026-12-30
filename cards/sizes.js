@@ -98,7 +98,7 @@ const SIZES = {
   },
   "grant": {
     "length": 7,
-    "weapon": 2.4,
+    "weapon": 2.7,
     "leg": 2.9,
     "height": 2.5
   }
