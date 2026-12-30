@@ -59,6 +59,12 @@ const SIZES = {
     "weapon": 2.9,
     "leg": 3.7,
     "height": 1.6
+  },
+  "goliath": {
+    "length": 9.4,
+    "weapon": 2,
+    "leg": 7,
+    "height": 3.7
   }
 };
 if (typeof module !== 'undefined') module.exports = SIZES;

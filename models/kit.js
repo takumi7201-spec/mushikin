@@ -122,7 +122,7 @@ const BeetleKit = (() => {
   const mirror = (p, s) => [p[0] * s, p[1], p[2]], SIDES = [[1, 'L'], [-1, 'R']];
 
   // 上翅の曲面。u: 付け根→翅端、a: 会合線からの角度。会合線・肩と翅端の隆起・弱い条溝を持つ
-  const wing = ({ w: W, t: H, ye: Y, z0, len, stria = .0075, outline: [front, mid, p, q] = [.82, .45, 2.7, 2.3], crest }) => (u, a) => { // outline: 肩の幅、最も広い位置、翅端のすぼまり方。crest: 最も高い位置と、付け根の高さの割合
+  const wing = ({ w: W, t: H, ye: Y, z0, len, stria = .0075, outline: [front, mid, p, q] = [.82, .45, 2.7, 2.3], crest }) => (u, a) => { // outline: 肩の幅、最も広い位置、翅端のすぼまり方。crest: 最も高い位置と、付け根の高さの割合。rows: 行の番号(0〜1)→u。付け根の模様を細かく描きたい時に使う
     const w = W * (u < mid ? front + (1 - front) * Math.sin(u / mid * Math.PI / 2) : (1 - ((u - mid) / (1 - mid)) ** p) ** (1 / q));
     const t = H * (crest ? (u < crest[0] ? crest[1] + (1 - crest[1]) * Math.sin(u / crest[0] * Math.PI / 2) : (1 - ((u - crest[0]) / (1 - crest[0])) ** 2.5) ** (1 / 2.1)) : u < .38 ? .9 + .1 * Math.sin(u / .38 * Math.PI / 2) : (1 - ((u - .38) / .62) ** 2.5) ** (1 / 2.1));
     const ye = Y - .1 * u, lip = 1 - .2 * (1 - clamp(u / .07)) ** 2, bump = (cu, ca, su, sa) => Math.exp(-(((u - cu) / su) ** 2) - ((a - ca) / sa) ** 2);
@@ -266,7 +266,7 @@ const BeetleKit = (() => {
       for (const [s, n] of SIDES) {
         const [gm, gn] = spec.wing.grid || [72, 100], M = Math.round(gm * detail), N = Math.round(gn * detail), aMax = Math.PI / 2 + .32;
         const geo = sheet(M, N, (i, j) => {
-          const u = 1 - (1 - i) ** 1.9, inner = j > .8, q = inner ? (1 - j) / .2 : j / .8, a = aMax * (1 - Math.cos(Math.PI * q)) / 2, p = surface(Math.min(u, .9995), a);
+          const u = spec.wing.rows ? spec.wing.rows(i) : 1 - (1 - i) ** 1.9, inner = j > .8, q = inner ? (1 - j) / .2 : j / .8, a = aMax * (1 - Math.cos(Math.PI * q)) / 2, p = surface(Math.min(u, .9995), a);
           if (inner) { const d = .045; p[0] = Math.max(.004, p[0] - d * Math.sin(a)); p[1] -= d * Math.max(0, Math.cos(a)); }
           return [p[0] * s, p[1], p[2]];
         }, true);
