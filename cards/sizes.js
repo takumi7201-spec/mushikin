@@ -101,6 +101,12 @@ const SIZES = {
     "weapon": 2.7,
     "leg": 2.9,
     "height": 2.5
+  },
+  "sacer": {
+    "length": 3.2,
+    "weapon": 0,
+    "leg": 1.9,
+    "height": 1.5
   }
 };
 if (typeof module !== 'undefined') module.exports = SIZES;

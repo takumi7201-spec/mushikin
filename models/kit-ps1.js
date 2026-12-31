@@ -91,6 +91,7 @@ const PS1Kit = (() => {
         for (const p of L.inner || []) { const at = ([y, z, r]) => [0, y + out0(Math.min(1, z / l2)), z, r]; shin.limb('horn', [at(p[0]), at(p[p.length >> 1]), [...at(p.at(-1)).slice(0, 3), 0]], 3, { v: spike }); }
         put('tibia_shell_' + tag, shin, t);
         const end = L.claw ? l3 - L.claw * .8 : l3 * .78, c = f => L.claw ? l3 - L.claw * (1.04 - f) / .34 : l3 * f, up = L.arch ? L.arch * Math.sin(Math.PI * end / l3) : 0, bow = (L.bow || 0) * (tag.at(-1) === 'L' ? 1 : -1), out = bow * Math.sin(Math.PI * end / l3);
+        if (L.spur) { foot.limb('horn', [[0, .01, -.04, .07], [0, -.03, l3, 0]], 3, { v: spike }); put('tarsus_shell_' + tag, foot, r); continue; } // 符節がなく、とげが1本だけの脚
         foot.limb('horn', L.arch ? [[0, 0, 0, .06], [bow * .9, L.arch, l3 * .36, .05], [bow * .9, L.arch, l3 * .64, .05], [out, up, end, .06]] : [[0, 0, 0, .06], [0, 0, end, .05]], 3, { v: sole });
         for (const s of [1, -1]) foot.leaf('horn', [[out + s * .01, up + .02, c(.7)], [out + s * .09, up + .03, c(.76)], [s * .15, -.04, c(1.04)]], spike);
         put('tarsus_shell_' + tag, foot, r);

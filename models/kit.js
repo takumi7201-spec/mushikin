@@ -122,13 +122,13 @@ const BeetleKit = (() => {
   const mirror = (p, s) => [p[0] * s, p[1], p[2]], SIDES = [[1, 'L'], [-1, 'R']];
 
   // 上翅の曲面。u: 付け根→翅端、a: 会合線からの角度。会合線・肩と翅端の隆起・弱い条溝を持つ
-  const wing = ({ w: W, t: H, ye: Y, z0, len, stria = .0075, outline: [front, mid, p, q] = [.82, .45, 2.7, 2.3], crest, drop = .1 }) => (u, a) => { // drop: 縁が翅端へ向かって下がる高さ。outline: 肩の幅、最も広い位置、翅端のすぼまり方。crest: 最も高い位置と、付け根の高さの割合。rows: 行の番号(0〜1)→u。付け根の模様を細かく描きたい時に使う
+  const wing = ({ w: W, t: H, ye: Y, z0, len, stria = .0075, outline: [front, mid, p, q] = [.82, .45, 2.7, 2.3], crest, drop = .1, lines = [.24, .42, .6, .78] }) => (u, a) => { // drop: 縁が翅端へ向かって下がる高さ。lines: すじの位置(会合線からの角度)。outline: 肩の幅、最も広い位置、翅端のすぼまり方。crest: 最も高い位置と、付け根の高さの割合。rows: 行の番号(0〜1)→u。付け根の模様を細かく描きたい時に使う
     const w = W * (u < mid ? front + (1 - front) * Math.sin(u / mid * Math.PI / 2) : (1 - ((u - mid) / (1 - mid)) ** p) ** (1 / q));
     const t = H * (crest ? (u < crest[0] ? crest[1] + (1 - crest[1]) * Math.sin(u / crest[0] * Math.PI / 2) : (1 - ((u - crest[0]) / (1 - crest[0])) ** 2.5) ** (1 / 2.1)) : u < .38 ? .9 + .1 * Math.sin(u / .38 * Math.PI / 2) : (1 - ((u - .38) / .62) ** 2.5) ** (1 / 2.1));
     const ye = Y - drop * u, lip = 1 - .2 * (1 - clamp(u / .07)) ** 2, bump = (cu, ca, su, sa) => Math.exp(-(((u - cu) / su) ** 2) - ((a - ca) / sa) ** 2);
     let r = 1 + .045 * bump(.1, .95, .07, .2) + .04 * bump(.83, .8, .06, .22);
     const fade = step(.04, .16, u) * (1 - step(.78, .92, u));
-    for (const c of [.24, .42, .6, .78]) r -= stria * fade * Math.exp(-(((a - c) / .022) ** 2));
+    for (const c of lines) r -= stria * fade * Math.exp(-(((a - c) / .022) ** 2));
     const x = w * lip * Math.sin(a), y = (t * lip * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .92) * (a > Math.PI / 2 ? .5 : 1);
     const seam = .03 * Math.exp(-((x / .025) ** 2)) - .012 * Math.exp(-(((x - .07) / .03) ** 2));
     return [x * r + .004, ye + y * r - seam, z0 - len * u];
@@ -291,6 +291,7 @@ const BeetleKit = (() => {
     // L.shin: 脛節の太さ4点。spec.tarsus か L.tarsus: 符節の節目の位置(符節の長さに対する割合)
     // L.curve: 脛節の外側への反り(cm)
     // L.inner: 脛節の内側の棘や突起。[y, z, 太さ] の折れ線の並び(反りを入れる前の座標)
+    // L.spur: 符節がなく、先に1本のとげだけがある脚。とげの太さ
     // L.arch, L.bow: 符節の弓なりの高さと、外へのふくらみ。L.claw: 爪の長さ(cm)
     function legs({ femur: femurInk = (y, t) => mix(COL.red, COL.deep, .35 + t * .6), tibia: tibiaInk = (y, t) => mix(COL.deep, COL.black, t + y), thigh = shell } = {}) { // thigh: 腿節の材質
       const thin = (f, kx) => (x, y, z) => f(x / kx, y, z) * kx, q = spec.legSize || 1, toeSize = spec.toeSize || 1; // toeSize: 符節と、脛節の先のとげの太さの倍率
@@ -304,7 +305,7 @@ const BeetleKit = (() => {
         const seg = l3 * .72 / 5, cut = L.tarsus || spec.tarsus, at = i => cut ? l3 * cut[i] : i * seg, up = z => L.arch ? L.arch * Math.sin(Math.PI * Math.min(1, z / l3)) : 0, tip = f => L.claw ? l3 - L.claw * (1.01 - f) / .24 : l3 * f, bits = [];
         for (let i = 0; i < 5; i++) bits.push(cone([0, up(at(i)), at(i) + .02], [0, up(at(i + 1)), at(i + 1) - .015 + (i === 4 ? .06 : 0)], .032 * toeSize, (i === 4 ? .055 : .052) * toeSize), ...(i < 4 ? [-1, 1].map(s => cone([s * .02 * toeSize, up(at(i + 1)) - .02 * toeSize, at(i + 1) - .04], [s * .05 * toeSize, up(at(i + 1)) - .06 * toeSize, at(i + 1) + .03], .024 * toeSize, .016 * toeSize)) : []));
         const claws = [-1, 1].map(s => chain(smooth([[s * .02, up(tip(.77)) + .01, tip(.77), .034 * toeSize], [s * .1, up(tip(.88)) + .03, tip(.88), .031 * toeSize], [s * .14, up(tip(.98)) - .02, tip(.98), .026 * toeSize], [s * .135, up(tip(1.01)) - .06, tip(1.01), .018 * toeSize]]), .01));
-        const toe = blend(.012, ...bits, ...claws), shape = side => { const b = side * (L.bow || 0); return mesh(b ? (x, y, z) => toe(x - b * Math.sin(Math.PI * clamp(z / l3)), y, z) : toe, [-.24 + Math.min(0, b), -.16, -.08], [.24 + Math.max(0, b), .14 + (L.arch || 0), l3 + .12], Math.min(h * .42, .0235) * Math.sqrt(toeSize)); };
+        const toe = L.spur ? cone([0, .01, .02], [0, -.03, l3], L.spur, .014) : blend(.012, ...bits, ...claws), shape = side => { const b = side * (L.bow || 0); return mesh(b ? (x, y, z) => toe(x - b * Math.sin(Math.PI * clamp(z / l3)), y, z) : toe, [-.24 + Math.min(0, b), -.16, -.08], [.24 + Math.max(0, b), .14 + (L.arch || 0), l3 + .12], Math.min(h * .42, .0235) * Math.sqrt(toeSize)); };
         const tarsus = L.bow ? { L: shape(1), R: shape(-1) } : shape(1);
         for (const { tag, f, t, r } of pair) {
           make('femur_shell_' + tag, femur, thigh, (x, y, z) => femurInk(y, z / l1, L.id), f);
