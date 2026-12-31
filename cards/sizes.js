@@ -107,6 +107,12 @@ const SIZES = {
     "weapon": 0,
     "leg": 1.9,
     "height": 1.5
+  },
+  "neptune": {
+    "length": 13.5,
+    "weapon": 6.5,
+    "leg": 5.2,
+    "height": 4.7
   }
 };
 if (typeof module !== 'undefined') module.exports = SIZES;

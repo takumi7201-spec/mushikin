@@ -292,6 +292,7 @@ const BeetleKit = (() => {
     // L.curve: 脛節の外側への反り(cm)
     // L.inner: 脛節の内側の棘や突起。[y, z, 太さ] の折れ線の並び(反りを入れる前の座標)
     // L.spur: 符節がなく、先に1本のとげだけがある脚。とげの太さ
+    // L.club: 符節の最後の節の先の太さの倍率
     // L.arch, L.bow: 符節の弓なりの高さと、外へのふくらみ。L.claw: 爪の長さ(cm)
     function legs({ femur: femurInk = (y, t) => mix(COL.red, COL.deep, .35 + t * .6), tibia: tibiaInk = (y, t) => mix(COL.deep, COL.black, t + y), thigh = shell } = {}) { // thigh: 腿節の材質
       const thin = (f, kx) => (x, y, z) => f(x / kx, y, z) * kx, q = spec.legSize || 1, toeSize = spec.toeSize || 1; // toeSize: 符節と、脛節の先のとげの太さの倍率
@@ -303,7 +304,7 @@ const BeetleKit = (() => {
           ...(L.inner || []).map(p => chain(smooth(p.map(([y, z, r]) => [0, y, z, r])), .02)), ...L.spikes.map(([t, n, b = .075]) => cone([0, .06 * q, l2 * (t - .05)], [0, .1 * q + n, l2 * t + .07], b, .015)), ...crown,
           ...[-1, 1].slice(one ? 1 : 0).map(i => cone([i * .06 * toeSize, -.09 * q, l2 * .97], [i * .1 * toeSize, -.16 * toeSize, l2 + .2 * toeSize], .035 * toeSize, .01))), tibia = mesh(L.curve ? (x, y, z) => shin(x, y - L.curve * Math.sin(Math.PI * clamp(z / l2)), z) : shin, [-.26, Math.min(-.32, ...(L.inner || []).flat().map(p => p[0] - .08)), -.18], [.26, .5 + (L.curve || 0), l2 + (L.inner ? .5 : .32)], cell * .9 * q);
         const seg = l3 * .72 / 5, cut = L.tarsus || spec.tarsus, at = i => cut ? l3 * cut[i] : i * seg, up = z => L.arch ? L.arch * Math.sin(Math.PI * Math.min(1, z / l3)) : 0, tip = f => L.claw ? l3 - L.claw * (1.01 - f) / .24 : l3 * f, bits = [];
-        for (let i = 0; i < 5; i++) bits.push(cone([0, up(at(i)), at(i) + .02], [0, up(at(i + 1)), at(i + 1) - .015 + (i === 4 ? .06 : 0)], .032 * toeSize, (i === 4 ? .055 : .052) * toeSize), ...(i < 4 ? [-1, 1].map(s => cone([s * .02 * toeSize, up(at(i + 1)) - .02 * toeSize, at(i + 1) - .04], [s * .05 * toeSize, up(at(i + 1)) - .06 * toeSize, at(i + 1) + .03], .024 * toeSize, .016 * toeSize)) : []));
+        for (let i = 0; i < 5; i++) bits.push(cone([0, up(at(i)), at(i) + .02], [0, up(at(i + 1)), at(i + 1) - .015 + (i === 4 ? .06 : 0)], .032 * toeSize, (i === 4 ? .055 * (L.club || 1) : .052) * toeSize), ...(i < 4 ? [-1, 1].map(s => cone([s * .02 * toeSize, up(at(i + 1)) - .02 * toeSize, at(i + 1) - .04], [s * .05 * toeSize, up(at(i + 1)) - .06 * toeSize, at(i + 1) + .03], .024 * toeSize, .016 * toeSize)) : []));
         const claws = [-1, 1].map(s => chain(smooth([[s * .02, up(tip(.77)) + .01, tip(.77), .034 * toeSize], [s * .1, up(tip(.88)) + .03, tip(.88), .031 * toeSize], [s * .14, up(tip(.98)) - .02, tip(.98), .026 * toeSize], [s * .135, up(tip(1.01)) - .06, tip(1.01), .018 * toeSize]]), .01));
         const toe = L.spur ? cone([0, .01, .02], [0, -.03, l3], L.spur, .014) : blend(.012, ...bits, ...claws), shape = side => { const b = side * (L.bow || 0); return mesh(b ? (x, y, z) => toe(x - b * Math.sin(Math.PI * clamp(z / l3)), y, z) : toe, [-.24 + Math.min(0, b), -.16, -.08], [.24 + Math.max(0, b), .14 + (L.arch || 0), l3 + .12], Math.min(h * .42, .0235) * Math.sqrt(toeSize)); };
         const tarsus = L.bow ? { L: shape(1), R: shape(-1) } : shape(1);
