@@ -37,8 +37,8 @@ test('レアリティ: 絵柄だけを変え、奥の絵と透明な虫の絵が
     for (const [rank, x] of Object.entries(set)) {
       assert.ok(!('stat' in x), '強さは変えない'); assert.match(studio, new RegExp(`function ${x.scene}\\(`)); 
       if (x.frames) { // ドット絵は可逆の webp(VP8L: 幅と高さは1引いた14bitずつ)。コマの広さは CSS と合う
-        const dot = f => { const b = head(`${id}-ep${f}.webp`), at = b.indexOf('VP8L') + 9; assert.ok(at > 8, '可逆'); const n = b.readUInt32LE(at); return [(n & 0x3fff) + 1, (n >>> 14 & 0x3fff) + 1]; }, [w, h] = dot(''), [rw, rh] = dot('-reel');
-        assert.deepStrictEqual([w, h, ...dot('-text')], [252, 352, 252, 352]); assert.equal(x.art.frames, x.frames); assert.equal(rw % x.frames, 0); const size = css.match(/\.reel\{left:-([\d.]+)%;top:-([\d.]+)%;width:([\d.]+)%;height:([\d.]+)%/).slice(1).map(Number), cw = rw / x.frames;
+        const dot = f => { const b = head(`${id}-ep${f}.webp`), at = b.indexOf('VP8L') + 9; assert.ok(at > 8, '可逆'); const n = b.readUInt32LE(at); return [(n & 0x3fff) + 1, (n >>> 14 & 0x3fff) + 1]; }, [w, h] = [252, 352], [rw, rh] = dot('-reel');
+        assert.deepStrictEqual(jpg(head(`${id}-${rank}.jpg`)), [1260, 1760]); assert.equal(x.art.frames, x.frames); assert.equal(rw % x.frames, 0); const size = css.match(/\.reel\{left:-([\d.]+)%;top:-([\d.]+)%;width:([\d.]+)%;height:([\d.]+)%/).slice(1).map(Number), cw = rw / x.frames;
         [(cw / w - 1) * 50, (rh / h - 1) * 50, cw / w * 100, rh / h * 100].forEach((v, i) => assert.ok(Math.abs(v - size[i]) < .002, `${v} ${size[i]}`)); assert.ok(fs.existsSync(path.join(__dirname, '../models', FILES[id].replace('3d', '-ps1') + '.js'))); continue;
       }
       assert.deepStrictEqual(jpg(head(`${id}-${rank}.jpg`)), [1260, 1760]);

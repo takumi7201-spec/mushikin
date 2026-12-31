@@ -3,7 +3,7 @@
 <title>樹液番付カード</title>
 <meta name="claude:search" content="オリジナルの甲虫カードゲーム「樹液番付」のカード一覧。カブトムシ、ノコギリクワガタ、オウゴンオニクワガタ、ゴロファ・ポルテリ、ヘラクレスオオカブト、ニジイロクワガタ、コーカサスオオカブト、ギラファノコギリクワガタ、エレファスゾウカブト、ミヤマクワガタ、ゴライアスオオツノハナムグリ、パラワンオオヒラタクワガタ、ゴホンヅノカブト、ゲストロテナガコガネ、タランドゥスツヤクワガタ、メタリフェルホソアカクワガタ、グラントシロカブト、ヒジリタマオシコガネ、ネプチューンオオカブト、オオクワガタの虫カード20枚と、月輪返しや星砕きなどの技カード40枚。虫カードには体力とグー・チョキ・パーごとのダメージ、技カードには出す手、要る樹液、足されるダメージが載る。1枚ずつ選んで、じゃんけんで闘う。押すと裏返る。あそび方のカードつき。カブトムシには、絵柄と枠、光り方が違うレアリティN、R、SRがある。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
 <link rel="stylesheet" href="cards/faces.css">
 <style>
 *{box-sizing:border-box;min-width:0}
@@ -28,7 +28,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:4px}
 .card.near>span{transition-duration:.14s}
 @property --turn{syntax:'<angle>';inherits:true;initial-value:0deg}
 #rares .card>span{transition:--turn .5s cubic-bezier(.3,.7,.2,1)}
-#rares .card .face{box-shadow:0 14px 34px #0008}#rares .front::after{opacity:.5}#rares .ep::after{display:none}
+#rares .card .face{box-shadow:0 14px 34px #0008}#rares .front::after{opacity:.5}
 .card[aria-pressed=true]>span{--turn:180deg}
 .card .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:4.2%/3%}
 .card .back{transform:rotateY(180deg)}
@@ -47,7 +47,7 @@ header,.cards,h2,h2+p,footer{display:none!important}
 </style></head><body>
 <header><div><h1 id="logo" aria-label="樹液番付カード"></h1><p>虫カードと技カードを1枚ずつ選び、じゃんけんで闘うカード。押すと裏返ります。63×88mmで印刷すると、虫カードの裏の虫は実物大です。</p></div>
 <div id="tools"><b id="by">虫カードを高い順に</b><button id="flip">全部裏返す</button></div></header>
-<main><h2>レアリティ</h2><p>N、R、SR、EPICの順に珍しい。体力とダメージはどれも同じで、絵柄と枠、光り方が違います。EPICはPS1風のローポリで、虫が動きます。いまはカブトムシだけです。</p><div id="rares" class="cards"></div>
+<main><h2>レアリティ</h2><p>N、R、SR、EPICの順に珍しい。体力とダメージはどれも同じで、絵柄と枠、光り方が違います。EPICは虫がPS1風のローポリで、動きます。いまはカブトムシだけです。</p><div id="rares" class="cards"></div>
 <h2>虫カード</h2><div id="cards" class="cards"></div>
 <h2>技カード</h2><p>左上の手で勝ち、右上の数の樹液があれば出せる技。どの虫でも使えます。</p><div id="arts" class="cards"></div></main>
 <footer><p>体力とダメージはゲーム用の設定で、実際の虫の強さではありません。裏の寸法は3Dモデルから測った、代表的な大きさのオスの値です。同じ種でも個体で大きく変わります。全長は角か大アゴの先から腹の端までの前後の長さ、角・アゴは目から先端まで、前脚は付け根から爪まで、高さは立った時の床から一番高い所まで。</p></footer>

@@ -14,13 +14,11 @@ const args = process.argv.slice(2), step = s => args.includes(s) || !args.some(a
         out.forEach((d, i) => fs.writeFileSync(path.join(root, `cards/${c.id}${i ? '-life' : ''}.jpg`), Buffer.from(d.split(',')[1], 'base64')));
         const save = (name, d) => fs.writeFileSync(path.join(root, `cards/${c.id}-${name}`), Buffer.from(d.split(',')[1], 'base64'));
         // R と SR: 奥の絵(jpg)、背景が透明な虫(webp)、光だけの絵(-fx.webp と -arc.webp。ある場合)
-        // EPIC: 奥の絵、虫のコマ(-reel)、題字(-text)。ドットのまま可逆で保存する
+        // EPIC: 奥の絵(jpg)と虫のコマ(-reel.webp)。虫はドットのまま可逆で保存する
         for (const [rank, x] of Object.entries(RARE[c.id] || {})) {
           if (x.scene === 'ps1') {
-            await page.setContent('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One">', { waitUntil: 'networkidle' });
             for (const f of ['models/kit-ps1.js', `models/${FILES[c.id].replace('3d', '-ps1')}.js`]) await page.addScriptTag({ path: path.join(root, f) });
-            const dots = await page.evaluate(async x => { if (!(await document.fonts.load('40px "Dela Gothic One"', x.art.text.map(t => t[0]).join(''))).length) throw Error('題字の書体を読みこめない'); const r = RareStudio.ps1((0, eval)(x.model), x.art); return [r.back, r.reel, r.text].map(c => c.toDataURL('image/webp', 1)); }, x);
-            dots.forEach((d, i) => save(`${rank}${['', '-reel', '-text'][i]}.webp`, d)); continue;
+            const [back, reel] = await page.evaluate(x => { const r = RareStudio.ps1((0, eval)(x.model), x.art, 1260, 1760); return [r.back.toDataURL('image/jpeg', .9), r.reel.toDataURL('image/webp', 1)]; }, x); save(`${rank}.jpg`, back); save(`${rank}-reel.webp`, reel); continue;
           }
           const two = await page.evaluate(([id, x]) => { const r = RareStudio[x.scene](CardStudio.SPECS[id](), x.art, 1260, 1760, { detail: 1, over: 2 }); return [r.back.toDataURL('image/jpeg', .9), r.front.toDataURL('image/webp', .9), ...(r.fx ? [r.fx.toDataURL('image/webp', .85), r.arc.toDataURL('image/webp', .85)] : [])]; }, [c.id, x]);
           two.forEach((d, i) => save(`${rank}${['.jpg', '.webp', '-fx.webp', '-arc.webp'][i]}`, d));
