@@ -36,8 +36,8 @@ test('レアリティ: RとSRは絵柄だけを変え、奥の絵と透明な虫
     assert.ok(CARDS.some(c => c.id === id), id); assert.deepStrictEqual(Object.keys(set), ['r', 'sr']);
     for (const [rank, x] of Object.entries(set)) {
       assert.ok(!('stat' in x), '強さは変えない'); assert.match(studio, new RegExp(`function ${x.scene}\\(`)); assert.deepStrictEqual(jpg(head(`${id}-${rank}.jpg`)), [1260, 1760]);
-      const b = head(`${id}-${rank}.webp`); assert.equal(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 16), 'RIFFWEBPVP8X'); assert.ok(b[20] & 16, '背景が透明'); // VP8X: 幅と高さは1引いた24bit
-      assert.deepStrictEqual([b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1], [1260, 1760].map(n => Math.round(n * (1 + 2 * pad))));
+      for (const [f, k] of [[`${id}-${rank}.webp`, 1], ...(x.fx ? [[`${id}-${rank}-fx.webp`, .5], [`${id}-${rank}-arc.webp`, 1]] : [])]) { const b = head(f); assert.equal(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 16), 'RIFFWEBPVP8X'); assert.ok(b[20] & 16, '背景が透明'); // VP8X: 幅と高さは1引いた24bit
+      assert.deepStrictEqual([b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1], [1260, 1760].map(n => Math.floor(Math.round(n * (1 + 2 * pad)) * k))); }
     }
   }
   assert.ok(css.includes(`left:-${pad * 100}%;top:-${pad * 100}%;width:${100 + pad * 200}%`), '虫の層の重ね方が、描いた広さと合う');

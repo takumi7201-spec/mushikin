@@ -12,10 +12,10 @@ const args = process.argv.slice(2), step = s => args.includes(s) || !args.some(a
       for (const c of group) {
         const out = await page.evaluate(([c, life]) => [CardStudio.front(c, 1260, 1760, 1).toDataURL('image/jpeg', .9), CardStudio.back(c, life, 1).toDataURL('image/jpeg', .9)], [c, LIFE]);
         out.forEach((d, i) => fs.writeFileSync(path.join(root, `cards/${c.id}${i ? '-life' : ''}.jpg`), Buffer.from(d.split(',')[1], 'base64')));
-        // R と SR: 奥の絵(jpg)と、背景が透明な虫(webp)
+        // R と SR: 奥の絵(jpg)、背景が透明な虫(webp)、光だけの絵(-fx.webp と -arc.webp。ある場合)
         for (const [rank, x] of Object.entries(RARE[c.id] || {})) {
-          const two = await page.evaluate(([id, x]) => { const r = RareStudio[x.scene](CardStudio.SPECS[id](), x.art, 1260, 1760, { detail: 1, over: 2 }); return [r.back.toDataURL('image/jpeg', .9), r.front.toDataURL('image/webp', .9)]; }, [c.id, x]);
-          two.forEach((d, i) => fs.writeFileSync(path.join(root, `cards/${c.id}-${rank}.${i ? 'webp' : 'jpg'}`), Buffer.from(d.split(',')[1], 'base64')));
+          const two = await page.evaluate(([id, x]) => { const r = RareStudio[x.scene](CardStudio.SPECS[id](), x.art, 1260, 1760, { detail: 1, over: 2 }); return [r.back.toDataURL('image/jpeg', .9), r.front.toDataURL('image/webp', .9), ...(r.fx ? [r.fx.toDataURL('image/webp', .85), r.arc.toDataURL('image/webp', .85)] : [])]; }, [c.id, x]);
+          two.forEach((d, i) => fs.writeFileSync(path.join(root, `cards/${c.id}-${rank}${['.jpg', '.webp', '-fx.webp', '-arc.webp'][i]}`), Buffer.from(d.split(',')[1], 'base64')));
         }
       }
       await page.close();
