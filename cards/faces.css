@@ -10,7 +10,7 @@
 .r .foil{background:repeating-linear-gradient(115deg,#ff6ab0 0,#ffd86a 7%,#7affc8 14%,#6ab8ff 21%,#b48aff 28%,#ff6ab0 35%) calc(50% + var(--px,0)*42%) calc(50% + var(--py,0)*30%)/240% 240%;opacity:.18;-webkit-mask:linear-gradient(#000 52%,#0003 72%);mask:linear-gradient(#000 52%,#0003 72%)}
 /* 光の層: 黒い地に光だけの絵と箔を重ね、まとめて奥の絵へ足す。黒い所は何も変えないので、箔は光っている所だけに乗る */
 .glow{inset:0;isolation:isolate;background:#000;mix-blend-mode:screen;pointer-events:none}.glow>*{position:absolute;display:block}
-.glow .foil{mix-blend-mode:color;opacity:.27;background:linear-gradient(calc(115deg + var(--px,0)*30deg),#ff8a3a,#ffd04a 16%,#fff0b0 30%,#7ad8ff 44%,#c08aff 56%,#ffd04a 72%,#ff8a3a) calc(50% + var(--px,0)*46%) calc(50% + var(--py,0)*34%)/220% 220%}
+.glow .foil{mix-blend-mode:color;opacity:.16;background:linear-gradient(calc(115deg + var(--px,0)*30deg),#ff8a3a,#ffd04a 16%,#fff0b0 30%,#7ad8ff 44%,#c08aff 56%,#ffd04a 72%,#ff8a3a) calc(50% + var(--px,0)*46%) calc(50% + var(--py,0)*34%)/220% 220%}
 /* fx は2枚を交互に、上へ流しながら入れ替えて、気が立ちのぼるように見せる */
 .face .fx,.face .arc{left:-4%;top:-4%;width:108%}.face .fx.b{opacity:0}.face .arc{mix-blend-mode:screen}
 @media(prefers-reduced-motion:no-preference){.face .fx{animation:rise 2.8s linear infinite}.face .fx.b{animation-delay:-1.4s}.face .arc{animation:spark 3.4s linear infinite}}

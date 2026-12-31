@@ -47,7 +47,7 @@ const RANKS = [['n', 'N'], ['r', 'R'], ['sr', 'SR']];
 const RARE = {
   kabuto: {
     r: { title: '月夜の飛翔', deep: '#071a44', tint: ['#ffffff', '#7cc8ff'], scene: 'flight', art: { seed: 501, moon: [.52, .27, .36], wind: [.45, .38], cam: { at: [0, 1.4, .6], az: .45, pol: 1.85, dist: 17, fov: 44, roll: .16, shift: [-.02, .19] }, pose: { pitch: -.3, nod: -.05, y: 0, wings: .95, legs: { fore: [[2.2, .8, 2.7], [2.8, .1, 3.5]], mid: [[2.9, .5, .4], [3.6, -.2, .3]], hind: [[2.2, 0, -2.4], [2.9, -.7, -3]] } }, wing: { yaw: -.35, up: .6, twist: -.2, beat: .17 }, film: { film: '#e8973a', vein: '#3a1a06', glow: '#b06a20' } } },
-    sr: { title: '雷をまとう王', deep: '#1c0408', tint: ['#fffbe0', '#ffbe24'], scene: 'king', fx: true, art: { seed: 601, hub: [0, 4.2, 1.5], bark: { top: 0, rad: 4.6 }, cam: { at: [0, 2.5, .9], az: 0, pol: 1.85, dist: 8.1, fov: 72, roll: 0, shift: [0, .06] }, pose: { pitch: -.62, nod: .22, y: .42, legs: { fore: [[2.4, 1.8, 2.4], [3.2, 2.6, 2.9]] } }, crown: { tall: 2.5, low: .12 } } }
+    sr: { title: '天雷落とし', deep: '#140a22', tint: ['#fffbe0', '#ffbe24'], scene: 'tenrai', fx: true, art: { seed: 701, cam: { at: [0, 1.4, .6], az: .8, pol: 1.8, dist: 13.3, fov: 54, roll: .4, shift: [.23, .47] }, pose: { pitch: 1, nod: .3, y: 0, wings: 1.2, legs: { fore: [[1.5, .5, 3.2], [1.9, .9, 4.1]], mid: [[2.6, .2, -.2], [3.1, .6, -1]], hind: [[1.6, .3, -3.2], [2, .6, -4.1]] }, roll: .4 }, wing: { yaw: .7, up: .75, twist: 0, beat: .08 }, film: { film: '#a8661c', vein: '#2a1204', glow: '#6a3a08', shine: .3, alpha: .6 }, aura: { reach: .16 }, coils: [[.25, .13], [.95, .3]], from: [.5, -.04] } }
   }
 };
 if (typeof module !== 'undefined') module.exports = { RANKS, RARE, CARDS, HANDS, ARTS, HOME, STATS, ITEMS, LIFE };
