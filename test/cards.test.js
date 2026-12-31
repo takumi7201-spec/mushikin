@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
-const { CARDS, ARTS, STATS, ITEMS, LIFE } = require('../cards/data.js'), SIZES = require('../cards/sizes.js'), { measure, FILES } = require('../tools/measure.cjs');
+const { CARDS, ARTS, STATS, ITEMS, LIFE, RANKS, RARE } = require('../cards/data.js'), SIZES = require('../cards/sizes.js'), { measure, FILES } = require('../tools/measure.cjs');
 
 test('札の寸法は今のモデルから測った値と同じ', () => {
   assert.deepStrictEqual(CARDS.map(c => c.id).sort(), Object.keys(FILES).sort());
@@ -27,4 +27,18 @@ test('絵がそろい、裏の絵は実物大の窓と同じ縦横比', () => {
 test('虫カードの数はゲージに収まり、技カードの説明は4行まで', () => {
   const top = { life: 105, goo: 30, choki: 30, par: 30 }; for (const c of CARDS) for (const [k] of STATS) assert.ok(c.stat[k] > 0 && c.stat[k] <= top[k], c.id + k);
   const { LIST } = require('../waza.js'); for (const { id } of ARTS) { const s = LIST.find(w => w.id === id).text; let n = 0; for (let i = 0; i < s.length; n++) { i += 13; while (i < s.length && '、。'.includes(s[i])) i++; } assert.ok(n <= 4, `${id} ${n}行`); }
+});
+test('レアリティ: RとSRは絵柄だけを変え、奥の絵と透明な虫の絵がそろう', () => {
+  const head = f => fs.readFileSync(path.join(__dirname, '../cards', f)), jpg = b => { let i = 2; while (b[i + 1] < 0xc0 || b[i + 1] > 0xc2) i += 2 + b.readUInt16BE(i + 2); return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; };
+  const studio = fs.readFileSync(path.join(__dirname, '../tools/rare-studio.js'), 'utf8'), pad = +studio.match(/PAD = ([\d.]+)/)[1], css = fs.readFileSync(path.join(__dirname, '../cards/faces.css'), 'utf8');
+  assert.deepStrictEqual(RANKS.map(r => r[0]), ['n', 'r', 'sr']);
+  for (const [id, set] of Object.entries(RARE)) {
+    assert.ok(CARDS.some(c => c.id === id), id); assert.deepStrictEqual(Object.keys(set), ['r', 'sr']);
+    for (const [rank, x] of Object.entries(set)) {
+      assert.ok(!('stat' in x), '強さは変えない'); assert.match(studio, new RegExp(`function ${x.scene}\\(`)); assert.deepStrictEqual(jpg(head(`${id}-${rank}.jpg`)), [1260, 1760]);
+      const b = head(`${id}-${rank}.webp`); assert.equal(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 16), 'RIFFWEBPVP8X'); assert.ok(b[20] & 16, '背景が透明'); // VP8X: 幅と高さは1引いた24bit
+      assert.deepStrictEqual([b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1], [1260, 1760].map(n => Math.round(n * (1 + 2 * pad))));
+    }
+  }
+  assert.ok(css.includes(`left:-${pad * 100}%;top:-${pad * 100}%;width:${100 + pad * 200}%`), '虫の層の重ね方が、描いた広さと合う');
 });

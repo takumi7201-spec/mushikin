@@ -85,5 +85,5 @@ const CardStudio = (() => {
     for (let i = 5; i < Math.max(w, h); i += 5) { g.fillStyle = i % 10 ? '#ffffff30' : '#ffffff80'; const t = i % 10 ? 2 : 3; g.fillRect(0, i * px - t / 2, W, t); } // 5mmごとの横線
     g.drawImage(shoot(s, cam, W, H), 0, 0); return c;
   }
-  return { hero, front, back };
+  return { SPECS, hero, front, back };
 })();

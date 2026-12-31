@@ -1,6 +1,6 @@
 // 札の絵、寸法、印刷用の画像とPDFを作る。Playwright が要る: node tools/render-cards.cjs [art] [print] [虫の名前...]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..'), { CARDS, ARTS, LIFE } = require('../cards/data.js'), { measure, FILES } = require('./measure.cjs');
+const root = path.join(__dirname, '..'), { CARDS, ARTS, LIFE, RARE } = require('../cards/data.js'), { measure, FILES } = require('./measure.cjs');
 const args = process.argv.slice(2), step = s => args.includes(s) || !args.some(a => a === 'art' || a === 'print'), only = args.filter(a => a in FILES), list = CARDS.filter(c => !only.length || only.includes(c.id));
 (async () => {
   const browser = await chromium.launch();
@@ -8,10 +8,15 @@ const args = process.argv.slice(2), step = s => args.includes(s) || !args.some(a
     if (!only.length) fs.writeFileSync(path.join(root, 'cards/sizes.js'), `// tools/render-cards.cjs がモデルから測った寸法(cm)\nconst SIZES = ${JSON.stringify(Object.fromEntries(CARDS.map(c => [c.id, measure(c.id)])), null, 2)};\nif (typeof module !== 'undefined') module.exports = SIZES;\n`);
     const draw = async group => {
       const page = await browser.newPage(); page.on('pageerror', e => { throw e; });
-      for (const f of ['node_modules/three/build/three.min.js', 'models/kit.js', ...group.map(c => `models/${FILES[c.id]}.js`), 'tools/card-studio.js']) await page.addScriptTag({ path: path.join(root, f) });
+      for (const f of ['node_modules/three/build/three.min.js', 'models/kit.js', ...group.map(c => `models/${FILES[c.id]}.js`), 'tools/card-studio.js', 'tools/rare-studio.js']) await page.addScriptTag({ path: path.join(root, f) });
       for (const c of group) {
         const out = await page.evaluate(([c, life]) => [CardStudio.front(c, 1260, 1760, 1).toDataURL('image/jpeg', .9), CardStudio.back(c, life, 1).toDataURL('image/jpeg', .9)], [c, LIFE]);
         out.forEach((d, i) => fs.writeFileSync(path.join(root, `cards/${c.id}${i ? '-life' : ''}.jpg`), Buffer.from(d.split(',')[1], 'base64')));
+        // R と SR: 奥の絵(jpg)と、背景が透明な虫(webp)
+        for (const [rank, x] of Object.entries(RARE[c.id] || {})) {
+          const two = await page.evaluate(([id, x]) => { const r = RareStudio[x.scene](CardStudio.SPECS[id](), x.art, 1260, 1760, { detail: 1, over: 2 }); return [r.back.toDataURL('image/jpeg', .9), r.front.toDataURL('image/webp', .9)]; }, [c.id, x]);
+          two.forEach((d, i) => fs.writeFileSync(path.join(root, `cards/${c.id}-${rank}.${i ? 'webp' : 'jpg'}`), Buffer.from(d.split(',')[1], 'base64')));
+        }
       }
       await page.close();
     };

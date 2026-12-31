@@ -40,4 +40,14 @@ const HOME = 5; // 本家: 技の持ち主の虫が使うと増えるダメー�
 const STATS = [['life', '体力'], ['goo', 'グー'], ['choki', 'チョキ'], ['par', 'パー']];
 const ITEMS = [['length', '全長'], ['weapon', '角・アゴ'], ['leg', '前脚'], ['height', '高さ']];
 const LIFE = { w: 63, h: 75, px: 20, top: 3 }; // 裏の実物大の窓(mm)、1mmの画素数、はみ出す虫の上の余白(mm)
-if (typeof module !== 'undefined') module.exports = { CARDS, HANDS, ARTS, HOME, STATS, ITEMS, LIFE };
+
+// レアリティ。強さは同じで、絵柄(虫の姿勢と構図)、枠、光り方だけを変える。N は CARDS の絵をそのまま使う
+// RARE[虫][r か sr]: name の字の色 tint、外側の色 deep、描き方 scene(tools/rare-studio.js の関数名)と、その設定 art。まずカブトムシだけ
+const RANKS = [['n', 'N'], ['r', 'R'], ['sr', 'SR']];
+const RARE = {
+  kabuto: {
+    r: { title: '月夜の飛翔', deep: '#071a44', tint: ['#ffffff', '#7cc8ff'], scene: 'flight', art: { seed: 501, moon: [.52, .27, .36], wind: [.45, .38], cam: { at: [0, 1.4, .6], az: .45, pol: 1.85, dist: 17, fov: 44, roll: .16, shift: [-.02, .19] }, pose: { pitch: -.3, nod: -.05, y: 0, wings: .95, legs: { fore: [[2.2, .8, 2.7], [2.8, .1, 3.5]], mid: [[2.9, .5, .4], [3.6, -.2, .3]], hind: [[2.2, 0, -2.4], [2.9, -.7, -3]] } }, wing: { yaw: -.35, up: .6, twist: -.2 }, film: { film: '#e8973a', vein: '#3a1a06', glow: '#b06a20' } } },
+    sr: { title: '樹液の王', deep: '#22050c', tint: ['#fffbe0', '#ffbe24'], scene: 'king', art: { seed: 601, hub: [0, 4.2, 1.5], bark: { top: 0, rad: 4.6 }, cam: { at: [0, 2.5, .9], az: .55, pol: 1.84, dist: 7.8, fov: 72, roll: .1, shift: [.07, .12] }, pose: { pitch: -.62, nod: .12, y: .42, legs: { fore: [[2.2, 1.7, 2.6], [2.9, 2.3, 3.3]] } }, whirl: [{ turn: 1, start: .1, r0: 3.9, r1: 3.3, y0: -.1, y1: 6.2, fat: .25, flat: .8 }, { turn: .55, start: 2.6, r0: 4.3, r1: 3.6, y0: -.6, y1: 4.6, fat: .2, flat: .85 }] } }
+  }
+};
+if (typeof module !== 'undefined') module.exports = { RANKS, RARE, CARDS, HANDS, ARTS, HOME, STATS, ITEMS, LIFE };

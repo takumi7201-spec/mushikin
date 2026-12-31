@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>樹液番付カード</title>
-<meta name="claude:search" content="オリジナルの甲虫カードゲーム「樹液番付」のカード一覧。カブトムシ、ノコギリクワガタ、オウゴンオニクワガタ、ゴロファ・ポルテリ、ヘラクレスオオカブト、ニジイロクワガタ、コーカサスオオカブト、ギラファノコギリクワガタ、エレファスゾウカブト、ミヤマクワガタ、ゴライアスオオツノハナムグリ、パラワンオオヒラタクワガタ、ゴホンヅノカブト、ゲストロテナガコガネ、タランドゥスツヤクワガタ、メタリフェルホソアカクワガタ、グラントシロカブト、ヒジリタマオシコガネ、ネプチューンオオカブト、オオクワガタの虫カード20枚と、月輪返しや星砕きなどの技カード40枚。虫カードには体力とグー・チョキ・パーごとのダメージ、技カードには出す手、要る樹液、足されるダメージが載る。1枚ずつ選んで、じゃんけんで闘う。押すと裏返る。あそび方のカードつき。">
+<meta name="claude:search" content="オリジナルの甲虫カードゲーム「樹液番付」のカード一覧。カブトムシ、ノコギリクワガタ、オウゴンオニクワガタ、ゴロファ・ポルテリ、ヘラクレスオオカブト、ニジイロクワガタ、コーカサスオオカブト、ギラファノコギリクワガタ、エレファスゾウカブト、ミヤマクワガタ、ゴライアスオオツノハナムグリ、パラワンオオヒラタクワガタ、ゴホンヅノカブト、ゲストロテナガコガネ、タランドゥスツヤクワガタ、メタリフェルホソアカクワガタ、グラントシロカブト、ヒジリタマオシコガネ、ネプチューンオオカブト、オオクワガタの虫カード20枚と、月輪返しや星砕きなどの技カード40枚。虫カードには体力とグー・チョキ・パーごとのダメージ、技カードには出す手、要る樹液、足されるダメージが載る。1枚ずつ選んで、じゃんけんで闘う。押すと裏返る。あそび方のカードつき。カブトムシには、絵柄と枠、光り方が違うレアリティN、R、SRがある。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
 <link rel="stylesheet" href="cards/faces.css">
@@ -19,18 +19,22 @@ header p{margin:8px 0 0;max-width:33em}
 #tools button[aria-pressed=true]{background:#ff3d2e;color:#fff}
 h2{margin-block:18px 0;font:400 clamp(24px,3vw,32px)/1.3 "Dela Gothic One",sans-serif}h2+p{max-width:1320px;margin:4px auto 0;padding-inline:max(20px,env(safe-area-inset-left))}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,272px),1fr));gap:24px 22px;padding-block:18px 34px}
+#rares{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));max-width:1180px;gap:28px 30px}
 footer{padding-bottom:40px;font-size:15px}footer p{margin:0;max-width:52em}
 button:focus-visible{outline:3px solid #fff;outline-offset:4px}
 
 .card{all:unset;display:block;cursor:pointer;aspect-ratio:63/88;perspective:1200px;-webkit-tap-highlight-color:transparent;border-radius:12px}
 .card>span{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(calc(var(--ry,0deg) + var(--turn,0deg)));transition:transform .5s cubic-bezier(.3,.7,.2,1)}
 .card.near>span{transition-duration:.14s}
+@property --turn{syntax:'<angle>';inherits:true;initial-value:0deg}
+#rares .card>span{transition:--turn .5s cubic-bezier(.3,.7,.2,1)}
+#rares .card .face{box-shadow:0 14px 34px #0008}#rares .front::after{opacity:.5}
 .card[aria-pressed=true]>span{--turn:180deg}
 .card .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:4.2%/3%}
 .card .back{transform:rotateY(180deg)}
 .card .front::after{content:"";position:absolute;inset:0;mix-blend-mode:overlay;background:linear-gradient(115deg,#fff0 30%,#fff 46%,#ffe08a 50%,#8af0ff 55%,#fff0 70%) var(--sx,130%) 0/260% 100% no-repeat;opacity:.85;pointer-events:none}
 #sheet{display:none}
-@media(prefers-reduced-motion:reduce){.card>span{transition:none}.card .front::after{display:none}}
+@media(prefers-reduced-motion:reduce){.card>span,#rares .card>span{transition:none}.card .front::after{display:none}}
 @media print{
 @page{size:A4;margin:0}
 body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -43,7 +47,8 @@ header,.cards,h2,h2+p,footer{display:none!important}
 </style></head><body>
 <header><div><h1 id="logo" aria-label="樹液番付カード"></h1><p>虫カードと技カードを1枚ずつ選び、じゃんけんで闘うカード。押すと裏返ります。63×88mmで印刷すると、虫カードの裏の虫は実物大です。</p></div>
 <div id="tools"><b id="by">虫カードを高い順に</b><button id="flip">全部裏返す</button></div></header>
-<main><h2>虫カード</h2><div id="cards" class="cards"></div>
+<main><h2>レアリティ</h2><p>N、R、SRの順に珍しい。体力とダメージはどれも同じで、絵柄と枠、光り方が違います。いまはカブトムシだけです。</p><div id="rares" class="cards"></div>
+<h2>虫カード</h2><div id="cards" class="cards"></div>
 <h2>技カード</h2><p>左上の手で勝ち、右上の数の樹液があれば出せる技。どの虫でも使えます。</p><div id="arts" class="cards"></div></main>
 <footer><p>体力とダメージはゲーム用の設定で、実際の虫の強さではありません。裏の寸法は3Dモデルから測った、代表的な大きさのオスの値です。同じ種でも個体で大きく変わります。全長は角か大アゴの先から腹の端までの前後の長さ、角・アゴは目から先端まで、前脚は付け根から爪まで、高さは立った時の床から一番高い所まで。</p></footer>
 <div id="sheet" aria-hidden="true"></div>
@@ -58,10 +63,11 @@ header,.cards,h2,h2+p,footer{display:none!important}
   $('logo').innerHTML = `<svg viewBox="0 0 108 24" aria-hidden="true">${letters('樹液番付', 3, 20.5, 16.5, red, { tilt: -3 })}${letters('カード', 73, 17, 10.5, red, { tilt: -3 })}</svg>`;
   const tag = (id, label, a, b) => `<button class="card" data-id="${id}" aria-pressed="false" aria-label="${label}"><span>${a}${b}</span></button>`;
   $('cards').innerHTML = CARDS.map(c => tag(c.id, sayBug(c), bug(c), bugBack(c))).join('') + tag('rules', 'あそび方。' + how.join(''), rules(), back()); $('arts').innerHTML = ARTS.map(a => tag(a.id, sayArt(a), art(a), back())).join('');
+  $('rares').innerHTML = Object.keys(RARE).flatMap(id => RANKS.map(([r]) => { const c = CARDS.find(c => c.id === id); return tag(`${id}-${r}`, sayBug(c, r), bug(c, '', r), bugBack(c)); })).join('');
   { const f = [...CARDS.map(c => bug(c)), rules(), ...ARTS.map(art)], b = [...CARDS.map(bugBack), ...Array(1 + ARTS.length).fill().map(back)], page = i => ['f', 'b'].map((k, j) => `<section class="${k}">${[f, b][j].slice(i, i + 9).join('')}</section>`).join(''); $('sheet').innerHTML = Array.from({ length: Math.ceil(f.length / 9) }, (_, i) => page(i * 9)).join(''); }
 
-  const turn = (b, v) => b.setAttribute('aria-pressed', v), bugs = () => [...$('cards').children], all = () => [...bugs(), ...$('arts').children], turned = () => all().every(o => o.getAttribute('aria-pressed') === 'true'), label = () => { $('flip').textContent = turned() ? '全部表にする' : '全部裏返す'; };
-  for (const id of ['cards', 'arts']) $(id).onclick = e => { const b = e.target.closest('.card'); if (b) { b.classList.remove('near'); turn(b, b.getAttribute('aria-pressed') !== 'true'); label(); } };
+  const turn = (b, v) => b.setAttribute('aria-pressed', v), bugs = () => [...$('cards').children], rares = [...$('rares').children], all = () => [...rares, ...bugs(), ...$('arts').children], turned = () => all().every(o => o.getAttribute('aria-pressed') === 'true'), label = () => { $('flip').textContent = turned() ? '全部表にする' : '全部裏返す'; };
+  for (const id of ['rares', 'cards', 'arts']) $(id).onclick = e => { const b = e.target.closest('.card'); if (b) { b.classList.remove('near'); turn(b, b.getAttribute('aria-pressed') !== 'true'); label(); } };
   $('flip').onclick = () => { const v = !turned(); all().forEach(b => turn(b, v)); label(); };
   // 項目を押すと、大きい順に並べ替える。もう一度押すと元の順
   let on = ''; const last = bugs().at(-1);
@@ -70,13 +76,27 @@ header,.cards,h2,h2+p,footer{display:none!important}
     const k = e.target.dataset?.k; if (!k) return; on = on === k ? '' : k;
     $('tools').querySelectorAll('[data-k]').forEach(b => turn(b, b.dataset.k === on));
     $('cards').append(...(on ? [...CARDS].sort((a, b) => b.stat[on] - a.stat[on]) : CARDS).map(c => bugs().find(b => b.dataset.id === c.id)), last);
-    $('cards').querySelectorAll('g[data-k]').forEach(s => s.querySelector('.hit').setAttribute('fill-opacity', s.dataset.k === on ? .3 : 0));
+    document.querySelectorAll('main g[data-k]').forEach(s => s.querySelector('.hit').setAttribute('fill-opacity', s.dataset.k === on ? .3 : 0));
   };
   // マウスを重ねると札が傾き、表面の光が動く
   if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
     const set = (b, x, y) => { b.style.setProperty('--ry', `${(x - .5) * 22}deg`); b.style.setProperty('--rx', `${(.5 - y) * 16}deg`); b.style.setProperty('--sx', `${120 - x * 140}%`); };
     for (const id of ['cards', 'arts']) $(id).addEventListener('pointermove', e => { const b = e.target.closest('.card'); if (!b) return; const r = b.getBoundingClientRect(); b.classList.add('near'); set(b, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
-    all().forEach(b => b.addEventListener('pointerleave', () => { b.classList.remove('near'); ['--rx', '--ry', '--sx'].forEach(p => b.style.removeProperty(p)); }));
+    all().filter(b => !rares.includes(b)).forEach(b => b.addEventListener('pointerleave', () => { b.classList.remove('near'); ['--rx', '--ry', '--sx'].forEach(p => b.style.removeProperty(p)); }));
+  }
+  // レアリティの札は、触っていない間もゆっくり揺れて、箔が光り、虫が枠から浮いて見える。画面に出ている間だけ動かす
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    const state = new Map(rares.map((b, i) => [b, { x: 0, y: 0, i, to: null, seen: false }])); let busy = 0, was = 0;
+    const step = now => {
+      const k = 1 - Math.exp(-Math.min(60, now - was) / 110); was = now; busy = 0;
+      for (const [b, s] of state) {
+        if (!s.seen) continue; busy = 1; const t = now / 1000 - s.i * .9, [x, y] = s.to || [.62 * Math.sin(t * .9), .4 * Math.sin(t * .63 + 1)]; s.x += (x - s.x) * k; s.y += (y - s.y) * k;
+        for (const [p, v] of [['--px', s.x.toFixed(3)], ['--py', s.y.toFixed(3)], ['--ry', `${(s.x * 11).toFixed(2)}deg`], ['--rx', `${(-s.y * 8).toFixed(2)}deg`], ['--sx', `${(50 - s.x * 70).toFixed(1)}%`]]) b.style.setProperty(p, v);
+      }
+      if (busy) requestAnimationFrame(step);
+    };
+    const eye = new IntersectionObserver(L => { for (const e of L) state.get(e.target).seen = e.isIntersecting; if (!busy && L.some(e => e.isIntersecting)) { busy = 1; was = performance.now(); requestAnimationFrame(step); } });
+    for (const [b, s] of state) { eye.observe(b); const out = () => { s.to = null; }; b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(); s.to = [(e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1].map(v => Math.max(-1, Math.min(1, v))); }); b.addEventListener('pointerleave', out); b.addEventListener('pointercancel', out); }
   }
 }
 </script></body></html>
