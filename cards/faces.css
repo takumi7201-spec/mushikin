@@ -16,6 +16,11 @@
 @media(prefers-reduced-motion:no-preference){.face .fx{animation:rise 2.8s linear infinite}.face .fx.b{animation-delay:-1.4s}.face .arc{animation:spark 3.4s linear infinite}}
 @keyframes spark{0%,38%,58%,to{opacity:1}44%{opacity:.35}50%{opacity:.8}74%{opacity:.55}86%{opacity:.9}}
 @keyframes rise{0%{transform:translateY(1.6%) scale(.992);opacity:0}28%{opacity:.8}50%{opacity:1}72%{opacity:.8}to{transform:translateY(-2.4%) scale(1.012);opacity:0}}
+/* EPIC: 252×352ドットの絵を、ぼかさずに拡大する。虫は横に並んだコマを1秒12枚で送る */
+.ep img,.reel{image-rendering:pixelated}.dot{font-family:"DotGothic16","Zen Kaku Gothic New",monospace;font-weight:400}
+.reel{left:-3.968%;top:-3.977%;width:107.937%;height:107.955%;background:0 0/calc(var(--n)*100%) 100% no-repeat;transform:translate(calc(var(--px,0)*1.6%),calc(var(--py,0)*1.2%))}
+@media(prefers-reduced-motion:no-preference){.reel{animation:reel calc(var(--n)*1s/12) steps(var(--n)) infinite}}
+@keyframes reel{to{background-position-x:calc(100%*var(--n)/(var(--n) - 1))}}
 @media print{.foil{display:none!important}}
 .face.art img{height:70.4%;object-fit:cover}
 .how{inset:0;padding:31cqw 7.4cqw 0;font-size:5.1cqw;line-height:1.42}.how span{display:block;margin-top:2cqw}

@@ -138,5 +138,52 @@ const RareStudio = (() => {
     const soft = canvas(Math.floor(fx.width * .7), Math.floor(fx.height * .7)); soft.g.imageSmoothingQuality = 'high'; soft.g.drawImage(fx, 0, 0, soft.width, soft.height); return { back, front, fx: soft, arc };
   }
 
-  return { PAD, lay, flight, tenrai, stance, addWings, V, C, clamp, ease, mix, dice, canvas, renderer, shoot, surround, spot, bloom, silhouette, camera, seen, polish, noise, hindwing };
+  // ---- EPIC: 初代プレイステーション世代の描き方 ----
+  // 札 63×88mm を 252×352 ドット(1mm = 4ドット)で描き、ぼかさずに拡大して見せる。頂点は荒い格子に丸め、色は15bitとディザ、輪郭はぎざぎざのまま
+  const DOT = 4, BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  let raw; const plain = () => raw ??= (() => { const r = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true, premultipliedAlpha: false }); r.setPixelRatio(1); r.setClearColor(0, 0); return r; })();
+  // 色を各32段階に落とし、半端な所を網目で散らす。cut があれば、透明度も有るか無いかの2つにする
+  const crush = (c, cut) => { const { width: W, height: H } = c, d = c.g.getImageData(0, 0, W, H), a = d.data; for (let i = 0; i < a.length; i += 4) { const n = i / 4, t = (BAYER[(n / W | 0) % 4 * 4 + n % W % 4] + .5) / 16; for (let k = 0; k < 3; k++) a[i + k] = Math.min(31, Math.floor(a[i + k] / 255 * 31 + t)) * 255 / 31; if (cut) a[i + 3] = a[i + 3] > cut * 255 ? 255 : 0; } c.g.putImageData(d, 0, 0); return c; };
+  // 低い解像度の立体文字。並べ方は lettering.js の letters と同じ
+  const stamp = (g, text, x, y, size, { tint, deep }, { width, tilt = -5 } = {}) => {
+    g.save(); g.font = `${size * DOT}px "Dela Gothic One"`; g.lineJoin = 'round'; g.translate(x * DOT, y * DOT); g.rotate(tilt * Math.PI / 180); g.transform(1, 0, Math.tan(-9 * Math.PI / 180), 1, 0, 0); if (width) g.scale(width * DOT / g.measureText(text).width, 1);
+    const z = size * DOT, f = g.createLinearGradient(0, -z * .84, 0, z * .1); [[0, '#ffffff'], [.46, tint[0]], [.5, tint[1]], [1, tint[2]]].forEach(q => f.addColorStop(...q));
+    for (let i = 5; i > 0; i--) { g.fillStyle = g.strokeStyle = i > 1 ? deep : tint[3]; g.lineWidth = z * .25; g.strokeText(text, i * z * .018, i * z * .036); } g.strokeStyle = '#ffffff'; g.lineWidth = z * .12; g.strokeText(text, 0, 0); g.strokeStyle = deep; g.lineWidth = z * .03; g.strokeText(text, 0, 0); g.fillStyle = f; g.fillText(text, 0, 0); g.restore();
+  };
+  // 面の数をしぼった後ろばね。1枚10三角形、64ドットの絵、奥が半分透ける
+  function flatWing(look) {
+    const N = 64, art = canvas(N, N), g = art.g; g.fillStyle = look.film; g.fillRect(0, 0, N, N); g.fillStyle = look.glow; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(8 + i * 11, 20 + i * 3); g.lineTo(18 + i * 11, 22 + i * 3); g.lineTo(14 + i * 10, 60); g.lineTo(4 + i * 10, 56); g.fill(); }
+    g.strokeStyle = look.vein; for (const [a, k] of [[[0, 5, 64, 7], 4], [[0, 13, 40, 9], 2], [[34, 9, 60, 40], 2], [[30, 10, 46, 63], 2], [[0, 16, 34, 63], 2], [[0, 20, 18, 63], 1.5], [[16, 38, 40, 36], 1.5], [[40, 14, 56, 60], 1.5]]) { g.lineWidth = k; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a[2], a[3]); g.stroke(); }
+    const map = new THREE.CanvasTexture(crush(art)); map.magFilter = map.minFilter = THREE.NearestFilter; map.generateMipmaps = false;
+    const top = [[0, 0, .2], [2.3, .3, .5], [4.4, .15, .55], [6.3, -.2, .1]], low = [[0, 0, -.5], [1.7, -.25, -1.9], [3.9, -.2, -2.2], [6.0, -.4, -1.3]], P = [], U = []; for (let i = 0; i < 3; i++) for (const [e, j] of [[top, i], [low, i], [low, i + 1], [top, i], [low, i + 1], [top, i + 1]]) { P.push(...e[j]); U.push(j / 3, e === top ? 1 : 0); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.computeVertexNormals(); return { geo, map };
+  }
+  // 奥の絵(back)、虫のコマを横に並べた絵(reel)、題字(text)を返す。地面は描かない
+  function ps1(Bug, o) {
+    const W = 63 * DOT, H = 88 * DOT, k = 1 + 2 * PAD, w1 = Math.round(W * k), h1 = Math.round(H * k), rnd = dice(o.seed), model = Bug.build(THREE), s = new THREE.Scene(), cam = camera(o.cam, W, H), gl = plain(); s.add(model.root); cam.projectionMatrix.premultiply(new THREE.Matrix4().makeScale(1 / k, 1 / k, 1));
+    const skin = (map, alpha = 1) => { const m = PS1Kit.material(THREE, map); m.uniforms.res.value.set(w1, h1); m.uniforms.sun.value.set(...o.sun).normalize(); m.side = THREE.DoubleSide; m.vertexShader = m.vertexShader.replace('float w =', `vC = vC * ${o.lit[0].toFixed(2)} + vec3(${C(o.lit[1]).toArray().map(v => (v * o.lit[2]).toFixed(3)).join()}) * max(dot(n, normalize(vec3(${o.lit[3].map(v => v.toFixed(2)).join()}))), 0.); float w =`); if (alpha < 1) { m.transparent = true; m.depthWrite = false; m.fragmentShader = m.fragmentShader.replace('rough), 1.)', `rough), ${alpha.toFixed(2)})`); } return m; };
+    const hide = skin(model.map); model.root.traverse(m => { if (m.isMesh) m.material = hide; });
+    // 上翅の下になる腹の背中側。はねを開くと見えるので、ここで足す
+    const lid = new PS1Kit.Part().loft('belly', [[.5, .85, 1.75], [-.6, 1.12, 2.0], [-1.7, 1.02, 1.85], [-2.45, .5, 1.5], [-2.7, .12, 1.3]].map(([z, x, y]) => [[-x, 1.3, z], [-x * .6, y, z], [x * .6, y, z], [x, 1.3, z]]), { close: false, inner: c => [0, 1.1, c[2]] }); model.body.add(new THREE.Mesh(lid.geometry(THREE), hide));
+    const wing = flatWing(o.film), film = skin(wing.map, .62), wings = [[1, 'L'], [-1, 'R']].map(([e, n]) => { const g = new THREE.Group(), q = new THREE.Mesh(wing.geo, film); g.position.copy(model.elytra[n].position).add(V(-.1 * e, -.16, -.15)); g.scale.x = e; g.add(q); model.body.add(g); return q; });
+    // まわりを回る結晶。同じ形を等間隔に置き、1周期で隣の位置まで進めるので、つなぎ目が出ない
+    const gem = o.gems && (() => { const px = new Uint8Array(4 * 4 * 4).map((_, i) => i % 4 === 3 ? 255 : 0), c = C(o.gems.color).convertLinearToSRGB(); for (let i = 0; i < 16; i++) [c.r, c.g, c.b].forEach((v, j) => px[i * 4 + j] = 255 * Math.min(1, v * (.8 + .4 * (i % 3) / 2))); const t = new THREE.DataTexture(px, 4, 4); t.needsUpdate = true; const g = new THREE.OctahedronGeometry(1, 0), m = skin(t), G = new THREE.Group(); G.position.set(...o.gems.at); G.rotation.set(...o.gems.tilt); for (let i = 0; i < o.gems.n; i++) { const q = new THREE.Mesh(g, m); q.scale.set(.42, 1, .42).multiplyScalar(o.gems.size); G.add(q); } s.add(G); return G; })();
+    const reel = canvas(w1 * o.frames, h1); gl.setSize(w1, h1, false);
+    for (let i = 0; i < o.frames; i++) {
+      const p = i / o.frames, a = p * Math.PI * 2, { pitch, nod, roll = 0, y = 0, wings: open, legs } = o.pose, m = o.move, sway = (l, q) => l.map(v => [v[0], v[1] + .16 * Math.sin(a + q), v[2] + .12 * Math.cos(a + q)]);
+      stance(model, { pitch: pitch + m.pitch * Math.sin(a), nod: nod + m.nod * Math.sin(a + 1), roll: roll + m.roll * Math.sin(a + .6), y: y + m.y * Math.sin(a), wings: open, legs: { fore: sway(legs.fore, 0), mid: sway(legs.mid, 2), hind: sway(legs.hind, 4) } }); model.root.rotation.y = m.yaw * Math.sin(a + 2);
+      const beat = [1, .3, -.8, .1][i % 4]; for (const q of wings) q.rotation.set(o.wing.twist, o.wing.yaw, o.wing.up + o.wing.beat * beat, 'ZYX');
+      if (gem) gem.children.forEach((q, j) => { const t = (j + p) / gem.children.length * Math.PI * 2; q.position.set(Math.cos(t) * o.gems.r, 0, Math.sin(t) * o.gems.r); q.visible = seen(cam, gem.localToWorld(q.position.clone()), 1, 1)[1] < .66; q.quaternion.copy(gem.quaternion).invert().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), p * Math.PI / 2)); });
+      model.root.updateMatrixWorld(true); gl.render(s, cam); reel.g.drawImage(gl.domElement, i * w1, 0);
+      if (o.star) { const [x, y0] = tipOf(model, cam, w1, h1, o.star.side).map(Math.round), l = [5, 9, 13, 8, 4, 0, 0, 0][i % 8]; if (l) for (const [dx, dy] of [[1, 0], [0, 1]]) for (let j = -l; j <= l; j++) { const f = 1 - Math.abs(j) / (l + 1), g = reel.g; g.fillStyle = f > .66 ? '#ffffff' : f > .33 ? o.star.color : o.star.edge; const z = f > .7 ? 1 : 0; g.fillRect(i * w1 + x + dx * j - dy * z, y0 + dy * j - dx * z, 1 + 2 * dy * z, 1 + 2 * dx * z); } }
+    }
+    // 奥: なめらかな階調を15bitに落とした網目。虫のまわりだけ少し明るい
+    const back = canvas(W, H), g = back.g, [c0, c1, c2] = o.sky, q = g.createLinearGradient(0, 0, 0, H); [[0, c0], [.55, c1], [1, c0]].forEach(z => q.addColorStop(...z)); g.fillStyle = q; g.fillRect(0, 0, W, H); const [gx, gy, gr] = o.halo, e = g.createRadialGradient(gx * W, gy * H, 0, gx * W, gy * H, gr * W); [[0, c2], [.45, c2 + '88'], [1, c2 + '00']].forEach(z => e.addColorStop(...z)); g.fillStyle = e; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 46; i++) { g.fillStyle = ['#ffffff', '#ff9af0', '#8ae8ff'][i % 3]; g.globalAlpha = .25 + .6 * rnd(); const z = i % 9 ? 1 : 2; g.fillRect(rnd() * W | 0, rnd() * H * .72 | 0, z, z); } g.globalAlpha = 1;
+    rim(g, W, H, o.metal); crush(back);
+    const text = canvas(W, H); for (const [t, ...a] of o.text) stamp(text.g, t, ...a); crush(text, .5);
+    return { back, reel, text, cell: [w1, h1] };
+  }
+
+  return { PAD, lay, flight, tenrai, ps1, stance, addWings, V, C, clamp, ease, mix, dice, canvas, renderer, shoot, surround, spot, bloom, silhouette, camera, seen, polish, noise, hindwing };
 })();
