@@ -1,6 +1,6 @@
 // 札の絵を描く(ブラウザ側)。render-cards.cjs が Chromium の中で読み込む
 const CardStudio = (() => {
-  const SPECS = { kabuto: () => Kabuto3D, noko: () => Nokogiri3D, ougon: () => Ougon3D, golofa: () => Golofa3D, hercules: () => Hercules3D, niji: () => Nijiiro3D, caucasus: () => Caucasus3D, giraffa: () => Giraffa3D, elephas: () => Elephas3D, miyama: () => Miyama3D, goliath: () => Goliath3D, palawan: () => Palawan3D, gohon: () => Gohon3D, tenaga: () => Tenaga3D, tarandus: () => Tarandus3D, metallifer: () => Metallifer3D, grant: () => Grant3D, sacer: () => Sacer3D, neptune: () => Neptune3D };
+  const SPECS = { kabuto: () => Kabuto3D, noko: () => Nokogiri3D, ougon: () => Ougon3D, golofa: () => Golofa3D, hercules: () => Hercules3D, niji: () => Nijiiro3D, caucasus: () => Caucasus3D, giraffa: () => Giraffa3D, elephas: () => Elephas3D, miyama: () => Miyama3D, goliath: () => Goliath3D, palawan: () => Palawan3D, gohon: () => Gohon3D, tenaga: () => Tenaga3D, tarandus: () => Tarandus3D, metallifer: () => Metallifer3D, grant: () => Grant3D, sacer: () => Sacer3D, neptune: () => Neptune3D, okuwa: () => Okuwa3D };
   const LAMPS = [[-4, 9, 3, 7, .1, 5, 9], [9, 4, -3, .1, 5, 6, 4], [0, 3, 10, 8, 3, .1, 2], [0, -6, 0, 20, .1, 20, 1.1]]; // 観察ページと同じ照明
   let gl; const made = {};
   const scene = (id, detail) => made[id] ??= (() => {

@@ -113,6 +113,12 @@ const SIZES = {
     "weapon": 6.5,
     "leg": 5.2,
     "height": 4.7
+  },
+  "okuwa": {
+    "length": 7.3,
+    "weapon": 2.4,
+    "leg": 3.5,
+    "height": 1.6
   }
 };
 if (typeof module !== 'undefined') module.exports = SIZES;
